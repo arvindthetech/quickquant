@@ -1,3 +1,5 @@
+import apiClient, { getAuthToken } from "../api/client";
+
 const STORAGE_KEY = "quickquant_progress_v1";
 const MAX_ATTEMPTS = 100;
 
@@ -22,7 +24,7 @@ const safeWriteAttempts = (attempts) => {
 
 /**
  * Save a compact quiz attempt summary locally.
- * Structured so it maps 1:1 to a future MongoDB summary collection.
+ * Structured to map 1:1 to MongoDB QuizAttempt documents.
  */
 export const saveAttempt = ({
   topicId,
@@ -123,4 +125,55 @@ export const getOverallStats = () => {
       };
     }),
   };
+};
+
+/**
+ * Push a single quiz attempt to MongoDB when authenticated.
+ * Failures are swallowed so offline/cold-start never blocks the quiz UI.
+ */
+export const syncAttemptToBackend = async (attempt) => {
+  if (!getAuthToken() || !attempt) return null;
+  try {
+    const response = await apiClient.post("/api/progress", attempt);
+    return response.data;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Idempotently sync local guest attempts to MongoDB after sign-in.
+ */
+export const syncLocalProgressToBackend = async () => {
+  if (!getAuthToken()) return null;
+  const localAttempts = safeReadAttempts();
+  if (localAttempts.length === 0) return fetchRemoteProgress();
+  try {
+    const response = await apiClient.post("/api/progress/sync", {
+      attempts: localAttempts,
+    });
+    return response.data;
+  } catch {
+    return null;
+  }
+};
+
+export const fetchRemoteProgress = async () => {
+  if (!getAuthToken()) return null;
+  try {
+    const response = await apiClient.get("/api/progress");
+    return response.data;
+  } catch {
+    return null;
+  }
+};
+
+export const clearRemoteProgress = async () => {
+  if (!getAuthToken()) return false;
+  try {
+    await apiClient.delete("/api/progress");
+    return true;
+  } catch {
+    return false;
+  }
 };

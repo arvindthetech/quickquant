@@ -1,29 +1,35 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { clearAttempts, getOverallStats } from "../utils/progressStore";
+import apiClient from "../api/client";
+import {
+  AVATAR_OPTIONS,
+  DEFAULT_AVATAR_KEY,
+  resolveAvatarSrc,
+} from "../utils/avatars";
+import {
+  clearAttempts,
+  clearRemoteProgress,
+  fetchRemoteProgress,
+  getOverallStats,
+} from "../utils/progressStore";
 import "./Profile.css";
 
-import male1 from "../assets/avatar/male1.png";
-import male2 from "../assets/avatar/male2.png";
-import male3 from "../assets/avatar/male3.png";
-import female1 from "../assets/avatar/female1.png";
-import female2 from "../assets/avatar/female2.png";
-import female3 from "../assets/avatar/female3.png";
-
-const ICONS = [
-  { name: "male1", src: male1 },
-  { name: "male2", src: male2 },
-  { name: "male3", src: male3 },
-  { name: "female1", src: female1 },
-  { name: "female2", src: female2 },
-  { name: "female3", src: female3 },
-];
-
-const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
+const Profile = ({
+  user,
+  authLoading,
+  onLogout,
+  onUserUpdate,
+  darkMode,
+  toggleDarkMode,
+}) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [selectedIcon, setSelectedIcon] = useState(user?.icon || male1);
+  const [saving, setSaving] = useState(false);
+  const [selectedAvatar, setSelectedAvatar] = useState(
+    user?.avatar || DEFAULT_AVATAR_KEY
+  );
   const [progress, setProgress] = useState(() => getOverallStats());
+  const [progressSource, setProgressSource] = useState("local");
   const [profileData, setProfileData] = useState({
     name: user?.name || "",
     email: user?.email || "",
@@ -34,7 +40,7 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
 
   useEffect(() => {
     if (user) {
-      setSelectedIcon(user.icon || male1);
+      setSelectedAvatar(user.avatar || DEFAULT_AVATAR_KEY);
       setProfileData({
         name: user.name || "",
         email: user.email || "",
@@ -42,6 +48,20 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
         targetExam: user.targetExam || "",
       });
     }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
+    fetchRemoteProgress().then((remote) => {
+      if (active && remote) {
+        setProgress(remote);
+        setProgressSource("cloud");
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   if (authLoading) {
@@ -62,16 +82,43 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
     navigate("/");
   };
 
-  const handleSaveChanges = (e) => {
+  const handleSaveChanges = async (e) => {
     e.preventDefault();
-    setIsEditing(false);
-    toast.info("Profile updated locally. Backend sync is not connected yet.");
+    const trimmedName = profileData.name.trim();
+    if (!trimmedName) {
+      toast.error("Name cannot be empty.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await apiClient.put("/api/auth/me", {
+        name: trimmedName,
+        education: profileData.education.trim(),
+        targetExam: profileData.targetExam.trim(),
+        avatar: selectedAvatar,
+      });
+      if (typeof onUserUpdate === "function" && response.data?.user) {
+        onUserUpdate(response.data.user);
+      }
+      setIsEditing(false);
+      toast.success("Profile saved!");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to save profile.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleClearProgress = () => {
+  const handleClearProgress = async () => {
     clearAttempts();
+    const clearedRemote = await clearRemoteProgress();
     setProgress(getOverallStats());
-    toast.info("Local practice history cleared.");
+    toast.info(
+      clearedRemote
+        ? "Practice history cleared from your account."
+        : "Local practice history cleared."
+    );
   };
 
   return (
@@ -80,7 +127,7 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
       <div className="profile-header">
         <div className="profile-icon-container">
           <img
-            src={selectedIcon}
+            src={resolveAvatarSrc(selectedAvatar)}
             alt="Profile avatar"
             className="profile-icon"
           />
@@ -107,7 +154,7 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
         </div>
       </div>
 
-      {/* Local Practice Progress */}
+      {/* Practice Progress */}
       <div className="profile-progress">
         <div className="d-flex justify-content-between align-items-center mb-2">
           <h3 className="profile-progress-title mb-0">Practice Progress</h3>
@@ -122,7 +169,9 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
           )}
         </div>
         <p className="profile-progress-note">
-          Saved locally in this browser (backend sync coming next).
+          {progressSource === "cloud"
+            ? "Synced with your QuickQuant account."
+            : "Showing local browser progress (cloud sync connects when online)."}
         </p>
         {progress.totalAttempts === 0 ? (
           <p className="mb-0">No quiz attempts yet. Try a Speed-Up Calculation drill!</p>
@@ -188,7 +237,12 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
 
       {/* Edit Profile Modal */}
       {isEditing && (
-        <div className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title">
+        <div
+          className="profile-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-profile-title"
+        >
           <div className="profile-modal-content">
             <h3 id="edit-profile-title">Edit Profile</h3>
             <form onSubmit={handleSaveChanges}>
@@ -201,17 +255,17 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
                   onChange={(e) =>
                     setProfileData({ ...profileData, name: e.target.value })
                   }
+                  required
                 />
               </div>
               <div className="profile-modal-field">
-                <label htmlFor="profile-edit-email">Email:</label>
+                <label htmlFor="profile-edit-email">Email (read-only):</label>
                 <input
                   id="profile-edit-email"
                   type="email"
                   value={profileData.email}
-                  onChange={(e) =>
-                    setProfileData({ ...profileData, email: e.target.value })
-                  }
+                  readOnly
+                  disabled
                 />
               </div>
               <div className="profile-modal-field">
@@ -239,32 +293,37 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
               <div className="profile-modal-field">
                 <label>Avatar:</label>
                 <div className="profile-icon-list">
-                  {ICONS.map((icon) => (
+                  {AVATAR_OPTIONS.map((icon) => (
                     <button
-                      key={icon.name}
+                      key={icon.key}
                       type="button"
                       className={`profile-icon-button ${
-                        selectedIcon === icon.src ? "selected" : ""
+                        selectedAvatar === icon.key ? "selected" : ""
                       }`}
-                      onClick={() => setSelectedIcon(icon.src)}
-                      aria-label={`Select ${icon.name} avatar`}
+                      onClick={() => setSelectedAvatar(icon.key)}
+                      aria-label={`Select ${icon.key} avatar`}
                     >
                       <img
                         src={icon.src}
-                        alt={icon.name}
+                        alt={icon.key}
                         className="profile-icon-option"
                       />
                     </button>
                   ))}
                 </div>
               </div>
-              <button type="submit" className="profile-save-button">
-                Save Changes
+              <button
+                type="submit"
+                className="profile-save-button"
+                disabled={saving}
+              >
+                {saving ? "Saving..." : "Save Changes"}
               </button>
               <button
                 type="button"
                 className="profile-cancel-button"
                 onClick={() => setIsEditing(false)}
+                disabled={saving}
               >
                 Cancel
               </button>

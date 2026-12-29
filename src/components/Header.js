@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Search, Sun, Moon } from "lucide-react";
 import logo from "../assets/logo1.png";
-import male1 from "../assets/avatar/male1.png";
+import { resolveAvatarSrc } from "../utils/avatars";
 import "./Header.css";
 
 const Header = ({
@@ -118,7 +118,7 @@ const Header = ({
             {user ? (
               <Link to="/profile" className="header-profile-link">
                 <img
-                  src={user.icon || male1}
+                  src={resolveAvatarSrc(user.avatar || user.icon)}
                   alt="Profile Icon"
                   className="header-profile-icon"
                 />

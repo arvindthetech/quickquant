@@ -1,7 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Play, Flag, RotateCcw } from "lucide-react";
 import { normalizeRange } from "../utils/quizHelpers";
-import { getTopicStats, saveAttempt } from "../utils/progressStore";
+import {
+  getTopicStats,
+  saveAttempt,
+  syncAttemptToBackend,
+} from "../utils/progressStore";
 import RangeExplorer from "./RangeExplorer";
 import "./QuizPage.css";
 
@@ -75,7 +79,7 @@ const QuizEngine = ({
       setIsQuizEnded(true);
 
       if (finalScore.correct + finalScore.incorrect > 0) {
-        saveAttempt({
+        const saved = saveAttempt({
           topicId,
           topicTitle: heading,
           difficulty: useRangeForQuiz ? "range" : difficulty,
@@ -85,6 +89,7 @@ const QuizEngine = ({
           elapsedSeconds: totalElapsed,
         });
         setTopicStats(getTopicStats(topicId));
+        syncAttemptToBackend(saved);
       }
     },
     [

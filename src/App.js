@@ -16,6 +16,7 @@ import {
   TOPIC_CATEGORIES,
   searchTopics,
 } from "./data/topics";
+import { syncLocalProgressToBackend } from "./utils/progressStore";
 import Header from "./components/Header";
 import Card from "./components/Card";
 import Footer from "./components/Footer";
@@ -104,6 +105,11 @@ const App = () => {
     } else {
       fetchUserDetails();
     }
+    syncLocalProgressToBackend();
+  };
+
+  const handleUserUpdate = (updatedUser) => {
+    setUser(updatedUser);
   };
 
   const handleLogout = () => {
@@ -181,6 +187,7 @@ const App = () => {
                       user={user}
                       authLoading={authLoading}
                       onLogout={handleLogout}
+                      onUserUpdate={handleUserUpdate}
                       darkMode={darkMode}
                       toggleDarkMode={toggleDarkMode}
                     />
