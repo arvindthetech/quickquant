@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, lazy, Suspense } from "react";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -11,17 +11,12 @@ import apiClient, {
   getAuthToken,
   setAuthToken,
 } from "./api/client";
-import {
-  COMING_SOON_TOPICS,
-  TOPIC_CATEGORIES,
-  searchTopics,
-} from "./data/topics";
+import { COMING_SOON_TOPICS, searchTopics } from "./data/topics";
 import { syncLocalProgressToBackend } from "./utils/progressStore";
 import Header from "./components/Header";
-import Card from "./components/Card";
 import Footer from "./components/Footer";
 import ComingSoon from "./components/ComingSoon";
-import { Tabs, TabPanel } from "./components/Tabs";
+import HomeView from "./components/HomeView";
 
 const Table = lazy(() => import("./components/Table"));
 const Squares = lazy(() => import("./components/Squares"));
@@ -54,8 +49,10 @@ const GOOGLE_CLIENT_ID =
   "634169635881-acs90s27ep4r01p540rbndb801qn76ao.apps.googleusercontent.com";
 
 const RouteFallback = () => (
-  <div className="route-loading" role="status">
-    Loading...
+  <div className="route-loading" role="status" aria-label="Loading page">
+    <div className="skeleton-line short" />
+    <div className="skeleton-line tall" />
+    <div className="skeleton-line" />
   </div>
 );
 
@@ -131,7 +128,7 @@ const App = () => {
 
   const handleSearch = (query) => {
     setSearchQuery(query);
-    setSuggestions(searchTopics(query));
+    setSuggestions(searchTopics(query, 8));
   };
 
   return (
@@ -140,7 +137,7 @@ const App = () => {
         <div className={`App d-flex flex-column ${darkMode ? "dark-mode" : ""}`}>
           <ToastContainer
             position="top-right"
-            autoClose={3000}
+            autoClose={2800}
             theme={darkMode ? "dark" : "light"}
           />
           <Header
@@ -156,41 +153,7 @@ const App = () => {
               <Routes>
                 <Route
                   path="/"
-                  element={
-                    <>
-                      <div className="daily-challenge-banner mb-4">
-                        <div className="text-start">
-                          <h2 className="daily-challenge-title mb-1">
-                            ⚡ Daily 2-Minute Speed Challenge
-                          </h2>
-                          <p className="mb-0 daily-challenge-desc">
-                            Mixed sprint across arithmetic, squares, cubes, fractions & BODMAS.
-                          </p>
-                        </div>
-                        <Link to="/speed-challenge" className="btn btn-primary daily-challenge-btn">
-                          Start Sprint
-                        </Link>
-                      </div>
-                      <Tabs>
-                        {TOPIC_CATEGORIES.map((category) => (
-                          <TabPanel key={category.id} label={category.label}>
-                            <div className="row">
-                              {category.topics.map((topic) => (
-                                <Card
-                                  key={topic.link}
-                                  title={topic.title}
-                                  link={topic.link}
-                                  icon={topic.icon}
-                                  status={topic.status}
-                                  darkMode={darkMode}
-                                />
-                              ))}
-                            </div>
-                          </TabPanel>
-                        ))}
-                      </Tabs>
-                    </>
-                  }
+                  element={<HomeView user={user} darkMode={darkMode} />}
                 />
                 <Route path="/auth" element={<Auth onAuthSuccess={handleAuthSuccess} />} />
                 <Route path="/tables" element={<Table darkMode={darkMode} />} />

@@ -34,18 +34,25 @@ const Tabs = ({ children }) => {
   return (
     <div className="tabs">
       <div className="tab-headers" role="tablist">
-        {panels.map((child) => (
-          <button
-            key={child.props.label}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === child.props.label}
-            className={`tab-header ${activeTab === child.props.label ? 'active' : ''}`}
-            onClick={() => handleClick(child.props.label)}
-          >
-            {child.props.label}
-          </button>
-        ))}
+        {panels.map((child) => {
+          const isActive = activeTab === child.props.label;
+          const badge = child.props.count;
+          return (
+            <button
+              key={child.props.label}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              className={`tab-header ${isActive ? 'active' : ''}`}
+              onClick={() => handleClick(child.props.label)}
+            >
+              <span>{child.props.label}</span>
+              {typeof badge === 'number' && (
+                <span className="tab-count tabular-nums">{badge}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
       <div className="tab-content" role="tabpanel">
         <AnimatePresence mode="wait">
@@ -54,10 +61,10 @@ const Tabs = ({ children }) => {
             return (
               <motion.div
                 key={child.props.label}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.25 }}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18 }}
               >
                 {child.props.children}
               </motion.div>

@@ -1,134 +1,133 @@
-/* Footer.css - Neo-brutalism Style */
-.footer-logo-img {
-  height: 40px;
-  border: 2px solid var(--border-color);
-  border-radius: 0;
-}
-
-.footer-legal-links a {
-  display: inline;
-}
-
+/* Footer.css - Compact Refined Soft Neo-Brutalism */
 .footer {
-  background-color: var(--background-color);
+  background-color: var(--surface-color);
   color: var(--text-color);
-  padding: 40px 20px;
-  font-family: 'Poppins', sans-serif;
-  border-top: 4px solid var(--border-color);
-  box-shadow: 8px 8px 0px var(--border-color);
-  transition: background-color 0.3s, color 0.3s;
+  border-top: var(--border-width) solid var(--border-color);
+  padding: 24px 20px;
+  margin-top: 32px;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 .footer-container {
   max-width: 1200px;
   margin: 0 auto;
   display: flex;
-  flex-wrap: wrap;
-  gap: 40px;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer-top-row {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
 }
 
-.footer-section {
-  flex: 1;
-  min-width: 200px;
-  margin-bottom: 20px;
-}
-
-.footer-section h3 {
-  font-size: 18px;
-  font-weight: 700; /* Bold text */
-  margin-bottom: 15px;
-  color: var(--accent-color); /* Accent color for headings */
-}
-
-.footer-section p {
-  font-size: 14px;
-  margin: 5px 0;
-}
-
-.footer-section a {
-  color: var(--text-color);
-  text-decoration: none;
-  font-size: 14px;
-  display: block;
-  margin: 5px 0;
-  transition: color 0.3s ease;
-}
-
-.footer-section a:hover {
-  color: var(--accent-color); /* Accent color on hover */
-}
-
-.footer-logo {
+.footer-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 15px;
+  text-decoration: none;
+  color: var(--text-color);
+  text-align: left;
 }
 
-.footer-logo img {
-  height: 40px;
-  border: 2px solid var(--border-color);
-  border-radius: 0; /* Sharp edges */
+.footer-logo-img {
+  height: 36px;
+  width: 36px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
 }
 
 .footer-logo-text {
-  font-size: 35px;
-  font-weight: 700; /* Bold text */
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.footer-tagline {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted-text-color);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+}
+
+.footer-links a {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-links a:hover {
+  color: var(--primary-color);
 }
 
 .footer-social {
   display: flex;
-  gap: 15px;
-  margin-top: 15px;
+  align-items: center;
+  gap: 8px;
 }
 
 .footer-social a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--surface-muted);
   color: var(--text-color);
-  transition: color 0.3s ease;
+  transition: transform 0.14s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .footer-social a:hover {
-  color: var(--accent-color); /* Accent color on hover */
+  transform: translateY(-2px);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
 }
 
-.footer-bottom {
-  text-align: center;
-  margin-top: 40px;
-  padding-top: 20px;
-  border-top: 4px solid var(--border-color);
-}
-
-.footer-bottom p {
-  font-size: 14px;
-  margin: 5px 0;
-}
-
-.footer-contact {
+.footer-bottom-row {
   display: flex;
-  gap: 10px;
   align-items: center;
-  justify-content: center;
-  margin: 10px 0;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1.5px dashed var(--border-color);
+  font-size: 0.8rem;
+  color: var(--muted-text-color);
 }
 
-/* Responsive Design */
+.footer-legal-links {
+  display: flex;
+  gap: 16px;
+}
+
+.footer-legal-links a {
+  color: var(--muted-text-color);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.footer-legal-links a:hover {
+  color: var(--primary-color);
+}
+
 @media (max-width: 768px) {
-  .footer-container {
+  .footer-top-row,
+  .footer-bottom-row {
     flex-direction: column;
-    align-items: center;
     text-align: center;
-  }
-
-  .footer-section {
-    min-width: 100%;
-  }
-
-  .footer-logo {
-    justify-content: center;
-  }
-
-  .footer-social {
-    justify-content: center;
   }
 }

@@ -1,32 +1,70 @@
-/* index.css - Neo-brutalism Theme Variables & Base Styles */
+/* index.css - Refined Soft Neo-Brutalism Design System */
 :root {
-  --primary-color: #1e3a8a; /* Deep Blue */
-  --accent-color: #f97316; /* Bright Orange */
-  --highlight-color: #ff6b6b; /* Coral Red */
-  --highlight-hover-color: #ff9f9f; /* Lighter Coral */
-  --background-color: #f3f4f6; /* Light Gray */
-  --surface-color: #ffffff; /* Card/Page Surface */
+  /* Core Surfaces */
+  --background-color: #f6f7fb;
+  --surface-color: #ffffff;
+  --surface-muted: #eef0f6;
   --input-bg: #ffffff;
-  --text-color: #1f2937; /* Dark Gray */
-  --muted-text-color: #555555;
-  --border-color: #000000; /* Black */
-  --button-hover-color: #fb923c; /* Lighter Orange */
-  --shadow-color: #000000;
+
+  /* Ink & Borders */
+  --text-color: #111827;
+  --muted-text-color: #5b6476;
+  --border-color: #1f2430;
+  --border-width: 2px;
+  --shadow-color: rgba(17, 24, 39, 0.92);
+  --shadow-sm: 2px 2px 0px var(--shadow-color);
+  --shadow-md: 4px 4px 0px var(--shadow-color);
+  --shadow-lg: 6px 6px 0px var(--shadow-color);
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Brand & Semantic Accents */
+  --primary-color: #3730a3;       /* Deep Indigo */
+  --primary-soft: #e0e7ff;
+  --accent-color: #ea580c;        /* Warm Amber-Orange */
+  --accent-soft: #ffedd5;
+  --highlight-color: #e11d48;     /* Crisp Rose */
+  --highlight-hover-color: #f43f5e;
+  --success-color: #059669;       /* Emerald */
+  --success-soft: #d1fae5;
+  --warning-color: #d97706;       /* Amber */
+  --danger-color: #dc2626;        /* Red */
+  --danger-soft: #fee2e2;
+  --button-hover-color: #f1f5f9;
+  --header-bg: rgba(246, 247, 251, 0.88);
 }
 
 .dark-mode {
-  --primary-color: #4ecdc4; /* Bright Teal */
-  --accent-color: #ff6b6b; /* Bright Red */
-  --highlight-color: #ff6b6b;
-  --highlight-hover-color: #ff9f9f;
-  --background-color: #1e1e1e; /* Dark Background */
-  --surface-color: #1f2937; /* Dark Surface */
-  --input-bg: #111827;
-  --text-color: #f9fafb; /* Near White Text */
-  --muted-text-color: #d1d5db;
-  --border-color: #f9fafb; /* Near White Border */
-  --button-hover-color: #374151; /* Subtle Dark Hover */
-  --shadow-color: #f9fafb;
+  /* Layered Slate Surfaces */
+  --background-color: #0f172a;
+  --surface-color: #1e293b;
+  --surface-muted: #162032;
+  --input-bg: #0f172a;
+
+  /* Ink & Borders */
+  --text-color: #f1f5f9;
+  --muted-text-color: #94a3b8;
+  --border-color: #3b4b63;
+  --shadow-color: rgba(2, 6, 23, 0.9);
+
+  /* Brand & Semantic Accents */
+  --primary-color: #818cf8;       /* Soft Indigo */
+  --primary-soft: rgba(129, 140, 248, 0.16);
+  --accent-color: #fb923c;        /* Soft Orange */
+  --accent-soft: rgba(251, 146, 60, 0.16);
+  --highlight-color: #fb7185;     /* Soft Rose */
+  --highlight-hover-color: #fda4af;
+  --success-color: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.16);
+  --warning-color: #fbbf24;
+  --danger-color: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.16);
+  --button-hover-color: #273449;
+  --header-bg: rgba(15, 23, 42, 0.88);
 }
 
 *,
@@ -35,23 +73,42 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--background-color);
   color: var(--text-color);
   overflow-x: hidden;
-  transition: background-color 0.3s, color 0.3s;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
-  background-color: var(--surface-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background-color: var(--surface-muted);
   color: var(--text-color);
-  border: 2px solid var(--border-color);
-  padding: 4px;
-  border-radius: 0;
+  border: 1.5px solid var(--border-color);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

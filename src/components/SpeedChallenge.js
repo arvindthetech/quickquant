@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Flag, RotateCcw } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Flag, Flame, Play, RotateCcw, Target } from "lucide-react";
 import {
   generateAdditionQuestions,
   generateCubeQuestions,
@@ -30,8 +31,7 @@ const createChallengeQuestion = () => {
     () => generateFractionPercentQuestions("mixed", 1)[0],
     () => generateSimplificationQuestions("level1", 1)[0],
   ];
-  const pick = generators[Math.floor(Math.random() * generators.length)];
-  return pick();
+  return generators[Math.floor(Math.random() * generators.length)]();
 };
 
 const SpeedChallenge = () => {
@@ -158,7 +158,7 @@ const SpeedChallenge = () => {
           setCurrentQuestion(createChallengeQuestion());
           setSelectedOption(null);
         }
-      }, 350);
+      }, 320);
     },
     [currentQuestion, selectedOption]
   );
@@ -184,114 +184,161 @@ const SpeedChallenge = () => {
 
   const total = score.correct + score.incorrect;
   const accuracy = total > 0 ? Math.round((score.correct / total) * 100) : 0;
+  const timePct = Math.round((timeLeft / CHALLENGE_SECONDS) * 100);
+  const timerTone =
+    timeLeft <= 20 ? "timer-urgent" : timeLeft <= 50 ? "timer-warn" : "timer-ok";
+  const ringTone = accuracy >= 80 ? "high" : accuracy >= 50 ? "mid" : "low";
 
   const getOptionClass = (option) => {
-    if (selectedOption === null) return "btn quiz-btn-outline quiz-option-btn w-100";
-    if (option === currentQuestion.answer) return "btn btn-success quiz-option-btn w-100";
-    if (option === selectedOption) return "btn btn-danger quiz-option-btn w-100";
-    return "btn quiz-btn-outline quiz-option-btn w-100";
+    if (selectedOption === null) return "btn quiz-option-btn opt-idle";
+    if (option === currentQuestion.answer) return "btn quiz-option-btn opt-correct";
+    if (option === selectedOption) return "btn quiz-option-btn opt-wrong";
+    return "btn quiz-option-btn opt-dim";
   };
 
   return (
     <div className="quiz-page speed-challenge-page">
-      <div className="container mt-3 text-center">
-        <h2 className="mb-3 quiz-heading">⚡ 2-Minute Speed Challenge</h2>
-
-        {stats && (
-          <div className="quiz-stats-bar mb-4">
-            <span>Runs: {stats.attempts}</span>
-            <span>Avg Accuracy: {stats.accuracy}%</span>
-          </div>
+      <div className="quiz-top-nav">
+        <Link to="/" className="quiz-back-link">
+          <ArrowLeft size={16} /> Back
+        </Link>
+        {isActive && (
+          <button
+            type="button"
+            className="quiz-back-link"
+            onClick={finishChallenge}
+          >
+            <Flag size={14} /> Finish Early
+          </button>
         )}
+      </div>
 
-        {!isActive && !isEnded ? (
-          <div className="mx-auto" style={{ maxWidth: "560px" }}>
-            <p className="mb-4 fw-semibold">
-              Solve as many mixed mental-math questions as you can in 2 minutes!
-              Covers Addition, Subtraction, Multiplication, Division, Squares,
-              Cubes, Fractions ↔ Percentages, and BODMAS. Use keys{" "}
-              <code>1</code>–<code>4</code> for maximum speed.
-            </p>
-            <button
-              type="button"
-              className="btn btn-success quiz-btn d-inline-flex align-items-center gap-2"
-              onClick={startChallenge}
-            >
-              <Play size={18} /> Start 2-Min Sprint
-            </button>
+      <h2 className="text-center quiz-heading">⚡ 2-Minute Speed Challenge</h2>
+
+      {stats && (
+        <div className="quiz-stats-bar tabular-nums">
+          <span>
+            <Target size={13} /> {stats.accuracy}% avg
+          </span>
+          <span>{stats.attempts} sprints</span>
+        </div>
+      )}
+
+      {!isActive && !isEnded ? (
+        <div className="quiz-setup">
+          <p className="mb-4 fw-semibold" style={{ color: "var(--muted-text-color)" }}>
+            Rapid-fire mixed sprint across Addition, Subtraction, Multiplication,
+            Division, Squares, Cubes, Fractions ↔ Percentages, and BODMAS. Press{" "}
+            <code>1</code>–<code>4</code> for maximum speed.
+          </p>
+          <button
+            type="button"
+            className="btn quiz-btn qq-btn-accent"
+            onClick={startChallenge}
+          >
+            <Play size={18} /> Start 2-Min Sprint
+          </button>
+        </div>
+      ) : isActive ? (
+        <div>
+          <div className="quiz-progress-track" aria-hidden="true">
+            <div
+              className={`quiz-progress-fill ${timerTone}`}
+              style={{ width: `${timePct}%` }}
+            />
           </div>
-        ) : isActive ? (
-          <div>
-            <div className="quiz-meta-row mb-3">
-              <span>✅ {score.correct} | ❌ {score.incorrect}</span>
-              {streak >= 2 && (
-                <span className="quiz-streak-pill">🔥 {streak}</span>
-              )}
-              <span className={`challenge-timer ${timeLeft <= 20 ? "urgent" : ""}`}>
-                {formatTime(timeLeft)}
+          <div className="quiz-meta-row tabular-nums">
+            <span>
+              ✅ {score.correct} · ❌ {score.incorrect}
+            </span>
+            {streak >= 2 && (
+              <span className="quiz-streak-pill">
+                <Flame size={14} /> {streak}
               </span>
+            )}
+            <span className={`challenge-timer ${timeLeft <= 20 ? "urgent" : ""}`}>
+              {formatTime(timeLeft)}
+            </span>
+          </div>
+
+          <div className="quiz-question-box">
+            <p className="quiz-question">{currentQuestion?.question}</p>
+          </div>
+
+          <div className="row g-3">
+            {currentQuestion?.options.map((option, index) => (
+              <div key={index} className="col-md-6">
+                <button
+                  type="button"
+                  className={getOptionClass(option)}
+                  onClick={() => handleAnswer(option)}
+                  disabled={selectedOption !== null}
+                >
+                  <span className="quiz-key-hint">{index + 1}</span>
+                  {option}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="text-center">
+          <div className="quiz-result-hero">
+            <div className={`score-ring ${ringTone} tabular-nums`}>
+              <div className="score-ring-value">{accuracy}%</div>
+              <div className="score-ring-label">Accuracy</div>
             </div>
-            <div className="mb-4 quiz-question">{currentQuestion?.question}</div>
-            <div className="row">
-              {currentQuestion?.options.map((option, index) => (
-                <div key={index} className="col-md-6 mb-3">
-                  <button
-                    type="button"
-                    className={getOptionClass(option)}
-                    onClick={() => handleAnswer(option)}
-                    disabled={selectedOption !== null}
-                  >
-                    <span className="quiz-key-hint">{index + 1}</span>
-                    {option}
-                  </button>
+            <h3 className="quiz-end-heading">⏱ Time's Up!</h3>
+          </div>
+
+          <div className="quiz-result-grid tabular-nums">
+            <div className="quiz-result-stat">
+              <div className="quiz-result-stat-val">{total}</div>
+              <div className="quiz-result-stat-lbl">Solved</div>
+            </div>
+            <div className="quiz-result-stat">
+              <div className="quiz-result-stat-val text-success">{score.correct}</div>
+              <div className="quiz-result-stat-lbl">Correct</div>
+            </div>
+            <div className="quiz-result-stat">
+              <div className="quiz-result-stat-val text-danger">{score.incorrect}</div>
+              <div className="quiz-result-stat-lbl">Incorrect</div>
+            </div>
+            <div className="quiz-result-stat">
+              <div className="quiz-result-stat-val">🔥 {bestStreak}</div>
+              <div className="quiz-result-stat-lbl">Best Streak</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn quiz-btn qq-btn-accent mt-4"
+            onClick={startChallenge}
+          >
+            <RotateCcw size={16} /> Run Again
+          </button>
+
+          {mistakes.length > 0 && (
+            <div className="quiz-mistakes mt-4 mx-auto">
+              <h4 className="mb-2 fw-bold">Review Mistakes ({mistakes.length})</h4>
+              {mistakes.map((item, idx) => (
+                <div key={idx} className="quiz-mistake-item">
+                  <div className="fw-bold">{item.question}</div>
+                  <div className="small">
+                    Your answer:{" "}
+                    <span className="text-danger fw-bold">{item.chosen}</span> ·
+                    Correct:{" "}
+                    <span className="text-success fw-bold">{item.answer}</span>
+                  </div>
+                  {item.tip && (
+                    <div className="quiz-mistake-tip">💡 {item.tip}</div>
+                  )}
                 </div>
               ))}
             </div>
-            <button
-              type="button"
-              className="btn btn-danger quiz-btn d-inline-flex align-items-center gap-2 mt-3"
-              onClick={finishChallenge}
-            >
-              <Flag size={18} /> Finish Early
-            </button>
-          </div>
-        ) : (
-          <div>
-            <h3 className="quiz-end-heading">⏱️ Time's Up!</h3>
-            <div className="mt-3 quiz-score">
-              Solved: {total} · Correct: {score.correct} · Incorrect: {score.incorrect}
-            </div>
-            <div className="mt-2 quiz-score">
-              🎯 Accuracy: {accuracy}%
-              {bestStreak >= 2 ? ` · 🔥 Best Streak: ${bestStreak}` : ""}
-            </div>
-            {mistakes.length > 0 && (
-              <div className="quiz-mistakes mt-4 mx-auto">
-                <h4 className="mb-3">Review Mistakes</h4>
-                {mistakes.map((item, idx) => (
-                  <div key={idx} className="quiz-mistake-item">
-                    <div className="fw-bold">{item.question}</div>
-                    <div>
-                      Your answer: <span className="text-danger">{item.chosen}</span> ·
-                      Correct: <span className="text-success">{item.answer}</span>
-                    </div>
-                    {item.tip && (
-                      <div className="quiz-mistake-tip">💡 {item.tip}</div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            <button
-              type="button"
-              className="btn btn-primary quiz-btn d-inline-flex align-items-center gap-2 mt-4"
-              onClick={startChallenge}
-            >
-              <RotateCcw size={18} /> Run Again
-            </button>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

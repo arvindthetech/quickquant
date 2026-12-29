@@ -1,5 +1,22 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Flag, RotateCcw } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Flag,
+  Flame,
+  Layers,
+  LayoutGrid,
+  Play,
+  RotateCcw,
+  Star,
+  Target,
+} from "lucide-react";
 import { normalizeRange } from "../utils/quizHelpers";
 import {
   getTopicStats,
@@ -11,6 +28,45 @@ import "./QuizPage.css";
 
 const DEFAULT_QUESTION_COUNT = 10;
 const QUESTION_COUNT_OPTIONS = [10, 20, 30];
+const SPEED_OPTIONS = [
+  { id: "normal", label: "Normal", delay: 800 },
+  { id: "fast", label: "Fast", delay: 300 },
+  { id: "manual", label: "Manual", delay: null },
+];
+
+const PINS_KEY_PREFIX = "quickquant_pins_v1_";
+const SPEED_PREF_KEY = "quickquant_quiz_speed";
+
+const readPinned = (topicId) => {
+  try {
+    const raw = localStorage.getItem(`${PINS_KEY_PREFIX}${topicId}`);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+};
+
+const writePinned = (topicId, keys) => {
+  try {
+    localStorage.setItem(`${PINS_KEY_PREFIX}${topicId}`, JSON.stringify(keys));
+  } catch {
+    // Ignore storage errors
+  }
+};
+
+const splitFlashcardFaces = (item) => {
+  if (item.subtitle) {
+    return { front: item.title, back: item.subtitle };
+  }
+  const eqIndex = item.title.indexOf("=");
+  if (eqIndex > 0) {
+    return {
+      front: item.title.slice(0, eqIndex).trim(),
+      back: item.title.slice(eqIndex + 1).trim(),
+    };
+  }
+  return { front: item.title, back: item.title };
+};
 
 const QuizEngine = ({
   topicId,
@@ -23,7 +79,7 @@ const QuizEngine = ({
   advanceDelayMs = 800,
   buildLearningItems = null,
   learningItems = null,
-  learningColClassName = "col-6 col-md-4 mb-4",
+  learningColClassName = "col-6 col-md-4",
   generateQuestions,
   useRangeForQuiz = false,
 }) => {
@@ -43,6 +99,23 @@ const QuizEngine = ({
     difficulties?.[0]?.value || "default"
   );
   const [selectedCount, setSelectedCount] = useState(questionCount);
+  const [speedMode, setSpeedMode] = useState(() => {
+    try {
+      return localStorage.getItem(SPEED_PREF_KEY) || "normal";
+    } catch {
+      return "normal";
+    }
+  });
+
+  // Learning mode interactive state
+  const [learnQuery, setLearnQuery] = useState("");
+  const [learnView, setLearnView] = useState("grid"); // 'grid' | 'flashcard'
+  const [onlyPinned, setOnlyPinned] = useState(false);
+  const [pinnedKeys, setPinnedKeys] = useState(() => readPinned(topicId));
+  const [flashIndex, setFlashIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+
+  // Quiz state
   const [questions, setQuestions] = useState([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -54,6 +127,7 @@ const QuizEngine = ({
   const [isQuizEnded, setIsQuizEnded] = useState(false);
   const [topicStats, setTopicStats] = useState(() => getTopicStats(topicId));
   const [mistakes, setMistakes] = useState([]);
+  const [showMistakes, setShowMistakes] = useState(true);
 
   const startTimeRef = useRef(null);
   const advanceTimerRef = useRef(null);
@@ -68,7 +142,14 @@ const QuizEngine = ({
 
   useEffect(() => clearAdvanceTimer, [clearAdvanceTimer]);
 
-  // Live elapsed timer while quiz is active
+  useEffect(() => {
+    try {
+      localStorage.setItem(SPEED_PREF_KEY, speedMode);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [speedMode]);
+
   useEffect(() => {
     if (!isQuizActive || !startTimeRef.current) return undefined;
     const interval = setInterval(() => {
@@ -76,6 +157,43 @@ const QuizEngine = ({
     }, 1000);
     return () => clearInterval(interval);
   }, [isQuizActive]);
+
+  const allLearningItems = useMemo(() => {
+    if (hasRangeLearning) {
+      const safe = normalizeRange(
+        range.start,
+        range.end,
+        rangeConfig.min,
+        rangeConfig.max
+      );
+      return buildLearningItems(safe);
+    }
+    return learningItems || [];
+  }, [buildLearningItems, hasRangeLearning, learningItems, range.end, range.start, rangeConfig]);
+
+  const filteredLearningItems = useMemo(() => {
+    const q = learnQuery.trim().toLowerCase();
+    return allLearningItems.filter((item) => {
+      const keyStr = String(item.key);
+      if (onlyPinned && !pinnedKeys.includes(keyStr)) return false;
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        (item.subtitle || "").toLowerCase().includes(q)
+      );
+    });
+  }, [allLearningItems, learnQuery, onlyPinned, pinnedKeys]);
+
+  const togglePin = (key) => {
+    const keyStr = String(key);
+    setPinnedKeys((prev) => {
+      const next = prev.includes(keyStr)
+        ? prev.filter((k) => k !== keyStr)
+        : [...prev, keyStr];
+      writePinned(topicId, next);
+      return next;
+    });
+  };
 
   const finishQuiz = useCallback(
     (finalScore = scoreRef.current) => {
@@ -86,6 +204,7 @@ const QuizEngine = ({
       setElapsedSeconds(totalElapsed);
       setIsQuizActive(false);
       setIsQuizEnded(true);
+      setShowMistakes(true);
 
       if (finalScore.correct + finalScore.incorrect > 0) {
         const saved = saveAttempt({
@@ -112,8 +231,26 @@ const QuizEngine = ({
     ]
   );
 
+  const launchQuestions = useCallback(
+    (questionList) => {
+      clearAdvanceTimer();
+      scoreRef.current = { correct: 0, incorrect: 0 };
+      startTimeRef.current = Date.now();
+      setQuestions(questionList);
+      setScore({ correct: 0, incorrect: 0 });
+      setStreak(0);
+      setBestStreak(0);
+      setMistakes([]);
+      setSelectedOption(null);
+      setCurrentQuestionIndex(0);
+      setElapsedSeconds(0);
+      setIsQuizEnded(false);
+      setIsQuizActive(true);
+    },
+    [clearAdvanceTimer]
+  );
+
   const startQuiz = useCallback(() => {
-    clearAdvanceTimer();
     const effectiveRange = rangeConfig
       ? normalizeRange(range.start, range.end, rangeConfig.min, rangeConfig.max)
       : null;
@@ -126,22 +263,11 @@ const QuizEngine = ({
       ? generateQuestions(effectiveRange, selectedCount)
       : generateQuestions(difficulty, selectedCount);
 
-    scoreRef.current = { correct: 0, incorrect: 0 };
-    startTimeRef.current = Date.now();
-    setQuestions(generated);
-    setScore({ correct: 0, incorrect: 0 });
-    setStreak(0);
-    setBestStreak(0);
-    setMistakes([]);
-    setSelectedOption(null);
-    setCurrentQuestionIndex(0);
-    setElapsedSeconds(0);
-    setIsQuizEnded(false);
-    setIsQuizActive(true);
+    launchQuestions(generated);
   }, [
-    clearAdvanceTimer,
     difficulty,
     generateQuestions,
+    launchQuestions,
     range.end,
     range.start,
     rangeConfig,
@@ -149,7 +275,24 @@ const QuizEngine = ({
     useRangeForQuiz,
   ]);
 
+  const retryMistakes = () => {
+    const retryList = mistakes.map((m) => m.rawQuestion).filter(Boolean);
+    if (retryList.length > 0) {
+      launchQuestions(retryList);
+    }
+  };
+
   const currentQuestion = questions[currentQuestionIndex];
+
+  const advanceToNext = useCallback(() => {
+    clearAdvanceTimer();
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex((prev) => prev + 1);
+      setSelectedOption(null);
+    } else {
+      finishQuiz(scoreRef.current);
+    }
+  }, [clearAdvanceTimer, currentQuestionIndex, finishQuiz, questions.length]);
 
   const handleAnswerSelection = useCallback(
     (option) => {
@@ -179,19 +322,25 @@ const QuizEngine = ({
             chosen: option,
             answer: currentQuestion.answer,
             tip: currentQuestion.tip,
+            rawQuestion: currentQuestion,
           },
         ]);
       }
 
-      advanceTimerRef.current = setTimeout(() => {
-        advanceTimerRef.current = null;
-        if (currentQuestionIndex < questions.length - 1) {
-          setCurrentQuestionIndex((prev) => prev + 1);
-          setSelectedOption(null);
-        } else {
-          finishQuiz(nextScore);
-        }
-      }, advanceDelayMs);
+      const activeSpeed = SPEED_OPTIONS.find((s) => s.id === speedMode);
+      const delay = activeSpeed ? activeSpeed.delay : advanceDelayMs;
+
+      if (delay !== null) {
+        advanceTimerRef.current = setTimeout(() => {
+          advanceTimerRef.current = null;
+          if (currentQuestionIndex < questions.length - 1) {
+            setCurrentQuestionIndex((prev) => prev + 1);
+            setSelectedOption(null);
+          } else {
+            finishQuiz(nextScore);
+          }
+        }, delay);
+      }
     },
     [
       advanceDelayMs,
@@ -200,14 +349,22 @@ const QuizEngine = ({
       finishQuiz,
       questions.length,
       selectedOption,
+      speedMode,
     ]
   );
 
-  // Keyboard shortcuts 1-4 to pick options quickly during practice
+  // Keyboard shortcuts: 1-4 answer, Enter/Space to advance in Manual mode
   useEffect(() => {
-    if (!isQuizActive || selectedOption !== null || !currentQuestion) return undefined;
+    if (!isQuizActive || !currentQuestion) return undefined;
     const handleKeyDown = (e) => {
       if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (selectedOption !== null) {
+        if (speedMode === "manual" && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          advanceToNext();
+        }
+        return;
+      }
       const index = Number(e.key) - 1;
       if (index >= 0 && index < currentQuestion.options.length) {
         handleAnswerSelection(currentQuestion.options[index]);
@@ -215,7 +372,7 @@ const QuizEngine = ({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentQuestion, handleAnswerSelection, isQuizActive, selectedOption]);
+  }, [advanceToNext, currentQuestion, handleAnswerSelection, isQuizActive, selectedOption, speedMode]);
 
   const resetSetup = () => {
     clearAdvanceTimer();
@@ -227,248 +384,501 @@ const QuizEngine = ({
   };
 
   const getOptionButtonClass = (option) => {
-    if (selectedOption === null) return "btn quiz-btn-outline quiz-option-btn w-100";
-    if (option === currentQuestion.answer) return "btn btn-success quiz-option-btn w-100";
-    if (option === selectedOption) return "btn btn-danger quiz-option-btn w-100";
-    return "btn quiz-btn-outline quiz-option-btn w-100";
+    if (selectedOption === null) return "btn quiz-option-btn opt-idle";
+    if (option === currentQuestion.answer) return "btn quiz-option-btn opt-correct";
+    if (option === selectedOption) return "btn quiz-option-btn opt-wrong";
+    return "btn quiz-option-btn opt-dim";
   };
 
   const answeredCount = score.correct + score.incorrect;
   const accuracy =
     answeredCount > 0 ? Math.round((score.correct / answeredCount) * 100) : 0;
+  const progressPct =
+    questions.length > 0
+      ? Math.round(((currentQuestionIndex + (selectedOption !== null ? 1 : 0)) / questions.length) * 100)
+      : 0;
+  const ringTone = accuracy >= 80 ? "high" : accuracy >= 50 ? "mid" : "low";
+
+  const safeFlashIndex =
+    filteredLearningItems.length > 0
+      ? flashIndex % filteredLearningItems.length
+      : 0;
+  const currentFlashItem = filteredLearningItems[safeFlashIndex];
+  const flashFaces = currentFlashItem
+    ? splitFlashcardFaces(currentFlashItem)
+    : null;
 
   return (
     <div className={`quiz-page ${pageClassName}`.trim()}>
-      <div className="container mt-3">
-        <h2 className="text-center mb-3 quiz-heading">{heading}</h2>
-
-        {topicStats && (
-          <div className="quiz-stats-bar mb-4" aria-label="Topic progress summary">
-            <span>Attempts: {topicStats.attempts}</span>
-            <span>Avg Accuracy: {topicStats.accuracy}%</span>
-            {topicStats.bestTimeSeconds !== null && (
-              <span>Best Time: {topicStats.bestTimeSeconds}s</span>
-            )}
-          </div>
+      <div className="quiz-top-nav">
+        <Link to="/" className="quiz-back-link">
+          <ArrowLeft size={16} /> Back
+        </Link>
+        {isQuizActive && (
+          <button
+            type="button"
+            className="quiz-back-link"
+            onClick={() => finishQuiz()}
+          >
+            <Flag size={14} /> Finish
+          </button>
         )}
+      </div>
 
-        {hasLearningMode && (
-          <div className="quiz-mode-tabs mb-4">
+      <h2 className="text-center quiz-heading">{heading}</h2>
+
+      {topicStats && (
+        <div className="quiz-stats-bar tabular-nums" aria-label="Topic progress summary">
+          <span>
+            <Target size={13} /> {topicStats.accuracy}% avg
+          </span>
+          <span>{topicStats.attempts} runs</span>
+          {topicStats.bestTimeSeconds !== null && (
+            <span>Best {topicStats.bestTimeSeconds}s</span>
+          )}
+        </div>
+      )}
+
+      {hasLearningMode && !isQuizActive && (
+        <div className="text-center">
+          <div className="quiz-mode-tabs">
             <button
               type="button"
-              className={`btn quiz-btn ${
-                activeTab === "learning" ? "btn-primary" : "quiz-btn-outline"
-              }`}
+              className={`quiz-mode-btn ${activeTab === "learning" ? "active" : ""}`}
               onClick={() => {
                 clearAdvanceTimer();
                 setActiveTab("learning");
               }}
             >
-              📘 Learning Mode
+              <BookOpen size={16} /> Learn
             </button>
             <button
               type="button"
-              className={`btn quiz-btn ${
-                activeTab === "practice" ? "btn-primary" : "quiz-btn-outline"
-              }`}
+              className={`quiz-mode-btn ${activeTab === "practice" ? "active" : ""}`}
               onClick={() => setActiveTab("practice")}
             >
-              🎯 Practice Mode
+              <Play size={16} /> Practice
             </button>
           </div>
-        )}
+        </div>
+      )}
 
-        {activeTab === "learning" && hasLearningMode ? (
-          hasRangeLearning ? (
+      {activeTab === "learning" && hasLearningMode && !isQuizActive ? (
+        <div>
+          {hasRangeLearning && (
             <RangeExplorer
               idPrefix={`${topicId}-learn`}
               min={rangeConfig.min}
               max={rangeConfig.max}
               range={range}
               onChange={setRange}
-              buildItems={buildLearningItems}
-              colClassName={learningColClassName}
             />
-          ) : (
-            <div className="row">
-              {learningItems.map((item) => (
-                <div key={item.key} className={learningColClassName}>
-                  <div className="card quiz-card h-100">
-                    <div className="card-body text-center">
-                      <h5 className="card-title">{item.title}</h5>
-                      {item.subtitle && (
-                        <p className="card-text mb-0">{item.subtitle}</p>
-                      )}
+          )}
+
+          <div className="learn-toolbar">
+            <input
+              type="search"
+              className="learn-filter-input"
+              placeholder="Filter items…"
+              value={learnQuery}
+              onChange={(e) => {
+                setLearnQuery(e.target.value);
+                setFlashIndex(0);
+                setIsFlipped(false);
+              }}
+              aria-label="Filter learning items"
+            />
+            <div className="learn-view-toggles">
+              <button
+                type="button"
+                className={`quiz-pill ${onlyPinned ? "selected" : ""}`}
+                onClick={() => {
+                  setOnlyPinned((prev) => !prev);
+                  setFlashIndex(0);
+                  setIsFlipped(false);
+                }}
+              >
+                <Star size={14} className="me-1" /> Saved ({pinnedKeys.length})
+              </button>
+              <button
+                type="button"
+                className={`quiz-pill ${learnView === "grid" ? "selected" : ""}`}
+                onClick={() => setLearnView("grid")}
+                aria-label="Grid view"
+              >
+                <LayoutGrid size={14} />
+              </button>
+              <button
+                type="button"
+                className={`quiz-pill ${learnView === "flashcard" ? "selected" : ""}`}
+                onClick={() => {
+                  setLearnView("flashcard");
+                  setIsFlipped(false);
+                }}
+                aria-label="Flashcard view"
+              >
+                <Layers size={14} />
+              </button>
+            </div>
+          </div>
+
+          {filteredLearningItems.length === 0 ? (
+            <div className="empty-live-note">
+              {onlyPinned
+                ? "No saved items yet. Tap the star on any card to bookmark it for revision."
+                : "No items match your filter."}
+            </div>
+          ) : learnView === "grid" ? (
+            <div className="row g-3">
+              {filteredLearningItems.map((item) => {
+                const pinned = pinnedKeys.includes(String(item.key));
+                return (
+                  <div key={item.key} className={learningColClassName}>
+                    <div className="card quiz-card h-100">
+                      <button
+                        type="button"
+                        className={`learn-star-btn ${pinned ? "pinned" : ""}`}
+                        onClick={() => togglePin(item.key)}
+                        aria-label={pinned ? "Remove bookmark" : "Bookmark item"}
+                      >
+                        <Star size={14} fill={pinned ? "currentColor" : "none"} />
+                      </button>
+                      <div className="card-body">
+                        <h5 className="card-title">{item.title}</h5>
+                        {item.subtitle && (
+                          <p className="card-text mb-0">{item.subtitle}</p>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
-          )
-        ) : (
-          <div className="text-center">
-            {!isQuizActive && !isQuizEnded ? (
-              <div className="mx-auto" style={{ maxWidth: "480px" }}>
-                {useRangeForQuiz && rangeConfig ? (
+          ) : (
+            <div className="flashcard-wrap">
+              <div
+                role="button"
+                tabIndex={0}
+                className={`flashcard-box ${isFlipped ? "flipped" : ""}`}
+                onClick={() => setIsFlipped((prev) => !prev)}
+                onKeyDown={(e) => {
+                  if (e.key === " " || e.key === "Enter") {
+                    e.preventDefault();
+                    setIsFlipped((prev) => !prev);
+                  }
+                }}
+                aria-label="Flip flashcard"
+              >
+                <button
+                  type="button"
+                  className={`learn-star-btn ${
+                    pinnedKeys.includes(String(currentFlashItem.key)) ? "pinned" : ""
+                  }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    togglePin(currentFlashItem.key);
+                  }}
+                  aria-label="Toggle bookmark"
+                >
+                  <Star
+                    size={16}
+                    fill={
+                      pinnedKeys.includes(String(currentFlashItem.key))
+                        ? "currentColor"
+                        : "none"
+                    }
+                  />
+                </button>
+                <div className={isFlipped ? "flashcard-sub" : "flashcard-main"}>
+                  {isFlipped ? flashFaces.back : flashFaces.front}
+                </div>
+                <div className="flashcard-hint">
+                  {isFlipped ? "Tap to see prompt" : "Tap to reveal answer"}
+                </div>
+              </div>
+              <div className="d-flex justify-content-between align-items-center mt-3">
+                <button
+                  type="button"
+                  className="quiz-pill"
+                  onClick={() => {
+                    setFlashIndex(
+                      (prev) =>
+                        (prev - 1 + filteredLearningItems.length) %
+                        filteredLearningItems.length
+                    );
+                    setIsFlipped(false);
+                  }}
+                >
+                  <ChevronLeft size={16} /> Prev
+                </button>
+                <span className="fw-bold tabular-nums text-muted">
+                  {safeFlashIndex + 1} / {filteredLearningItems.length}
+                </span>
+                <button
+                  type="button"
+                  className="quiz-pill"
+                  onClick={() => {
+                    setFlashIndex((prev) => (prev + 1) % filteredLearningItems.length);
+                    setIsFlipped(false);
+                  }}
+                >
+                  Next <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="text-center">
+          {!isQuizActive && !isQuizEnded ? (
+            <div className="quiz-setup">
+              {useRangeForQuiz && rangeConfig ? (
+                <div className="quiz-setup-group">
                   <RangeExplorer
                     idPrefix={`${topicId}-quiz`}
                     min={rangeConfig.min}
                     max={rangeConfig.max}
                     range={range}
                     onChange={setRange}
-                    showCards={false}
                   />
-                ) : (
-                  difficulties && (
-                    <div className="mb-3">
-                      <label
-                        htmlFor={`${topicId}-difficulty`}
-                        className="form-label quiz-label"
-                      >
-                        Select Difficulty:
-                      </label>
-                      <select
-                        id={`${topicId}-difficulty`}
-                        className="form-control quiz-select"
-                        value={difficulty}
-                        onChange={(e) => setDifficulty(e.target.value)}
-                      >
-                        {difficulties.map((item) => (
-                          <option key={item.value} value={item.value}>
-                            {item.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )
-                )}
-
-                {allowQuestionCountSelect && (
-                  <div className="mb-3">
-                    <span className="form-label quiz-label d-block">
-                      Questions:
-                    </span>
-                    <div className="d-flex justify-content-center gap-2">
-                      {QUESTION_COUNT_OPTIONS.map((count) => (
+                </div>
+              ) : (
+                difficulties && (
+                  <div className="quiz-setup-group">
+                    <span className="quiz-label">Difficulty</span>
+                    <div className="quiz-pill-grid">
+                      {difficulties.map((item) => (
                         <button
-                          key={count}
+                          key={item.value}
                           type="button"
-                          className={`btn quiz-btn ${
-                            selectedCount === count
-                              ? "btn-primary"
-                              : "quiz-btn-outline"
+                          className={`quiz-pill ${
+                            difficulty === item.value ? "selected" : ""
                           }`}
-                          onClick={() => setSelectedCount(count)}
+                          onClick={() => setDifficulty(item.value)}
                         >
-                          {count}
+                          {item.label}
                         </button>
                       ))}
                     </div>
                   </div>
-                )}
+                )
+              )}
 
-                <button
-                  type="button"
-                  className="btn btn-success quiz-btn d-inline-flex align-items-center gap-2 mt-2"
-                  onClick={startQuiz}
-                >
-                  <Play size={18} /> Start Quiz
-                </button>
-              </div>
-            ) : isQuizActive ? (
-              <div>
-                <div className="quiz-meta-row mb-3">
-                  <span>
-                    Q {currentQuestionIndex + 1} / {questions.length}
-                  </span>
-                  {streak >= 2 && (
-                    <span className="quiz-streak-pill">🔥 {streak}</span>
-                  )}
-                  <span>⏱️ {elapsedSeconds}s</span>
-                </div>
-                <div className="mb-4 quiz-question">{currentQuestion?.question}</div>
-                <div className="row">
-                  {currentQuestion?.options.map((option, index) => (
-                    <div key={index} className="col-md-6 mb-3">
+              {allowQuestionCountSelect && (
+                <div className="quiz-setup-group">
+                  <span className="quiz-label">Questions</span>
+                  <div className="quiz-pill-grid">
+                    {QUESTION_COUNT_OPTIONS.map((count) => (
                       <button
+                        key={count}
                         type="button"
-                        className={getOptionButtonClass(option)}
-                        onClick={() => handleAnswerSelection(option)}
-                        disabled={selectedOption !== null}
+                        className={`quiz-pill tabular-nums ${
+                          selectedCount === count ? "selected" : ""
+                        }`}
+                        onClick={() => setSelectedCount(count)}
                       >
-                        <span className="quiz-key-hint">{index + 1}</span>
-                        {option}
+                        {count}
                       </button>
-                    </div>
-                  ))}
-                </div>
-                <div className="d-flex justify-content-center flex-wrap gap-3 mt-3">
-                  <button
-                    type="button"
-                    className="btn btn-danger quiz-btn d-flex align-items-center gap-2"
-                    onClick={() => finishQuiz()}
-                  >
-                    <Flag size={18} /> End Quiz
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary quiz-btn d-flex align-items-center gap-2"
-                    onClick={resetSetup}
-                  >
-                    <RotateCcw size={18} />{" "}
-                    {useRangeForQuiz ? "Change Range" : "Change Settings"}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <h3 className="quiz-end-heading">🎉 Quiz Completed!</h3>
-                <div className="mt-3 quiz-score">⏱️ Time Taken: {elapsedSeconds} seconds</div>
-                <div className="mt-2 quiz-score">
-                  ✅ Correct: {score.correct} | ❌ Incorrect: {score.incorrect} | 🎯 Accuracy: {accuracy}%
-                </div>
-                {bestStreak >= 2 && (
-                  <div className="mt-2 quiz-score">🔥 Best Streak: {bestStreak}</div>
-                )}
-                {mistakes.length > 0 && (
-                  <div className="quiz-mistakes mt-4 mx-auto">
-                    <h4 className="mb-3">Review Mistakes</h4>
-                    {mistakes.map((item, idx) => (
-                      <div key={idx} className="quiz-mistake-item">
-                        <div className="fw-bold">{item.question}</div>
-                        <div>
-                          Your answer: <span className="text-danger">{item.chosen}</span> ·
-                          Correct: <span className="text-success">{item.answer}</span>
-                        </div>
-                        {item.tip && (
-                          <div className="quiz-mistake-tip">💡 {item.tip}</div>
-                        )}
-                      </div>
                     ))}
                   </div>
-                )}
-                <div className="d-flex justify-content-center flex-wrap gap-3 mt-4">
-                  <button
-                    type="button"
-                    className="btn btn-primary quiz-btn d-flex align-items-center gap-2"
-                    onClick={startQuiz}
-                  >
-                    <RotateCcw size={18} /> Restart Quiz
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary quiz-btn d-flex align-items-center gap-2"
-                    onClick={resetSetup}
-                  >
-                    <RotateCcw size={18} />{" "}
-                    {useRangeForQuiz ? "Change Range" : "Change Settings"}
-                  </button>
+                </div>
+              )}
+
+              <div className="quiz-setup-group">
+                <span className="quiz-label">Pace</span>
+                <div className="quiz-pill-grid">
+                  {SPEED_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`quiz-pill ${
+                        speedMode === opt.id ? "selected" : ""
+                      }`}
+                      onClick={() => setSpeedMode(opt.id)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
-            )}
-          </div>
-        )}
-      </div>
+
+              <button
+                type="button"
+                className="btn btn-primary quiz-btn mt-2"
+                onClick={startQuiz}
+              >
+                <Play size={18} /> Start Drill
+              </button>
+            </div>
+          ) : isQuizActive ? (
+            <div>
+              <div className="quiz-progress-track" aria-hidden="true">
+                <div
+                  className="quiz-progress-fill"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <div className="quiz-meta-row tabular-nums">
+                <span>
+                  Q {currentQuestionIndex + 1} / {questions.length}
+                </span>
+                {streak >= 2 && (
+                  <span className="quiz-streak-pill">
+                    <Flame size={14} /> {streak}
+                  </span>
+                )}
+                <span>⏱ {elapsedSeconds}s</span>
+              </div>
+
+              <div className="quiz-question-box">
+                <p className="quiz-question">{currentQuestion?.question}</p>
+              </div>
+
+              <div className="row g-3">
+                {currentQuestion?.options.map((option, index) => (
+                  <div key={index} className="col-md-6">
+                    <button
+                      type="button"
+                      className={getOptionButtonClass(option)}
+                      onClick={() => handleAnswerSelection(option)}
+                      disabled={selectedOption !== null}
+                    >
+                      <span className="quiz-key-hint">{index + 1}</span>
+                      {option}
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {selectedOption !== null &&
+                selectedOption !== currentQuestion?.answer &&
+                currentQuestion?.tip && (
+                  <div className="quiz-inline-tip">💡 {currentQuestion.tip}</div>
+                )}
+
+              <div className="d-flex justify-content-center flex-wrap gap-2 mt-4">
+                {selectedOption !== null && speedMode === "manual" && (
+                  <button
+                    type="button"
+                    className="btn btn-primary quiz-btn"
+                    onClick={advanceToNext}
+                  >
+                    {currentQuestionIndex < questions.length - 1 ? (
+                      <>
+                        Next Question <ArrowRight size={16} />
+                      </>
+                    ) : (
+                      "See Results"
+                    )}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn quiz-btn quiz-btn-outline"
+                  onClick={resetSetup}
+                >
+                  <RotateCcw size={16} />{" "}
+                  {useRangeForQuiz ? "Change Range" : "Settings"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="quiz-result-hero">
+                <div className={`score-ring ${ringTone} tabular-nums`}>
+                  <div className="score-ring-value">{accuracy}%</div>
+                  <div className="score-ring-label">Accuracy</div>
+                </div>
+                <h3 className="quiz-end-heading">
+                  {accuracy >= 80
+                    ? "Great speed & accuracy!"
+                    : accuracy >= 50
+                    ? "Solid run — keep pushing!"
+                    : "Warm-up complete — review tips below!"}
+                </h3>
+              </div>
+
+              <div className="quiz-result-grid tabular-nums">
+                <div className="quiz-result-stat">
+                  <div className="quiz-result-stat-val text-success">{score.correct}</div>
+                  <div className="quiz-result-stat-lbl">Correct</div>
+                </div>
+                <div className="quiz-result-stat">
+                  <div className="quiz-result-stat-val text-danger">{score.incorrect}</div>
+                  <div className="quiz-result-stat-lbl">Incorrect</div>
+                </div>
+                <div className="quiz-result-stat">
+                  <div className="quiz-result-stat-val">{elapsedSeconds}s</div>
+                  <div className="quiz-result-stat-lbl">Time</div>
+                </div>
+                <div className="quiz-result-stat">
+                  <div className="quiz-result-stat-val">🔥 {bestStreak}</div>
+                  <div className="quiz-result-stat-lbl">Best Streak</div>
+                </div>
+              </div>
+
+              <div className="d-flex justify-content-center flex-wrap gap-2 mt-4">
+                <button
+                  type="button"
+                  className="btn btn-primary quiz-btn"
+                  onClick={startQuiz}
+                >
+                  <RotateCcw size={16} /> Play Again
+                </button>
+                {mistakes.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn quiz-btn qq-btn-accent"
+                    onClick={retryMistakes}
+                  >
+                    Retry Mistakes ({mistakes.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn quiz-btn quiz-btn-outline"
+                  onClick={resetSetup}
+                >
+                  {useRangeForQuiz ? "Change Range" : "Settings"}
+                </button>
+              </div>
+
+              {mistakes.length > 0 && (
+                <div className="quiz-mistakes mt-4 mx-auto">
+                  <button
+                    type="button"
+                    className="d-flex justify-content-between align-items-center w-100 border-0 bg-transparent p-0 fw-bold"
+                    style={{ color: "var(--text-color)" }}
+                    onClick={() => setShowMistakes((prev) => !prev)}
+                    aria-expanded={showMistakes}
+                  >
+                    <span>Review Mistakes ({mistakes.length})</span>
+                    {showMistakes ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                  </button>
+                  {showMistakes && (
+                    <div className="mt-2">
+                      {mistakes.map((item, idx) => (
+                        <div key={idx} className="quiz-mistake-item">
+                          <div className="fw-bold">{item.question}</div>
+                          <div className="small">
+                            Your answer:{" "}
+                            <span className="text-danger fw-bold">{item.chosen}</span> ·
+                            Correct:{" "}
+                            <span className="text-success fw-bold">{item.answer}</span>
+                          </div>
+                          {item.tip && (
+                            <div className="quiz-mistake-tip">💡 {item.tip}</div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { ArrowRight, Edit3, LogOut, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import apiClient from "../api/client";
+import { ALL_TOPICS } from "../data/topics";
 import {
   AVATAR_OPTIONS,
   DEFAULT_AVATAR_KEY,
@@ -15,6 +17,37 @@ import {
   getOverallStats,
 } from "../utils/progressStore";
 import "./Profile.css";
+
+const getLast7Days = (attempts = []) => {
+  const activeSet = new Set(
+    attempts
+      .map((a) => {
+        const d = new Date(a.createdAt);
+        if (Number.isNaN(d.getTime())) return null;
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+          d.getDate()
+        ).padStart(2, "0")}`;
+      })
+      .filter(Boolean)
+  );
+
+  const dayNames = ["S", "M", "T", "W", "T", "F", "S"];
+  const result = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
+    result.push({
+      key,
+      label: dayNames[d.getDay()],
+      active: activeSet.has(key),
+      isToday: i === 0,
+    });
+  }
+  return result;
+};
 
 const Profile = ({
   user,
@@ -65,10 +98,24 @@ const Profile = ({
     };
   }, [user]);
 
+  const last7Days = useMemo(
+    () => getLast7Days(progress.recentAttempts || []),
+    [progress.recentAttempts]
+  );
+
+  const recommendedTopic = useMemo(() => {
+    if (!progress.topics || progress.topics.length === 0) return null;
+    const sorted = [...progress.topics].sort((a, b) => a.accuracy - b.accuracy);
+    const weakest = sorted[0];
+    const meta = ALL_TOPICS.find((t) => t.id === weakest.topicId && t.status === "live");
+    return meta ? { ...weakest, link: meta.link } : null;
+  }, [progress.topics]);
+
   if (authLoading) {
     return (
-      <div className="profile-section text-center">
-        <p className="mb-0">Loading profile...</p>
+      <div className="route-loading" role="status">
+        <div className="skeleton-line short" />
+        <div className="skeleton-line tall" />
       </div>
     );
   }
@@ -123,51 +170,171 @@ const Profile = ({
   };
 
   const localDayStreak = computeDayStreak(progress.recentAttempts || []);
+  const displayStreak = progress.dayStreak ?? localDayStreak;
 
   return (
-    <div className="profile-section">
-      {/* Profile Header */}
-      <div className="profile-header">
-        <div className="profile-icon-container">
+    <div className="profile-dashboard">
+      {/* Left Identity Card */}
+      <aside className="profile-card">
+        <div className="profile-header">
           <img
             src={resolveAvatarSrc(selectedAvatar)}
             alt="Profile avatar"
             className="profile-icon"
           />
+          <h2 className="profile-name">{profileData.name || "Learner"}</h2>
+          {profileData.targetExam && (
+            <span className="hero-pill">{profileData.targetExam}</span>
+          )}
         </div>
-        <h2 className="profile-name">{profileData.name || "Learner"}</h2>
-        {profileData.targetExam && (
-          <p className="profile-username">Target: {profileData.targetExam}</p>
+
+        {!isEditing ? (
+          <>
+            <div className="profile-info">
+              <div className="profile-field">
+                <strong>Email</strong>
+                <span>{profileData.email || "Not set"}</span>
+              </div>
+              <div className="profile-field">
+                <strong>Education</strong>
+                <span>{profileData.education || "Not set"}</span>
+              </div>
+              <div className="profile-field">
+                <strong>Target Exam</strong>
+                <span>{profileData.targetExam || "Not set"}</span>
+              </div>
+            </div>
+
+            <div className="profile-preference">
+              <label htmlFor="profile-dark-mode">Dark Mode</label>
+              <label className="profile-toggle">
+                <input
+                  id="profile-dark-mode"
+                  type="checkbox"
+                  checked={Boolean(darkMode)}
+                  onChange={toggleDarkMode}
+                />
+                <span className="slider"></span>
+              </label>
+            </div>
+
+            <div className="profile-actions">
+              <button
+                type="button"
+                className="qq-btn btn-primary"
+                onClick={() => setIsEditing(true)}
+              >
+                <Edit3 size={15} /> Edit Profile
+              </button>
+              <button
+                type="button"
+                className="qq-btn qq-btn-ghost"
+                onClick={handleLogout}
+              >
+                <LogOut size={15} /> Logout
+              </button>
+            </div>
+          </>
+        ) : (
+          <form className="profile-edit-form" onSubmit={handleSaveChanges}>
+            <div className="profile-modal-field">
+              <label htmlFor="profile-edit-name">Name</label>
+              <input
+                id="profile-edit-name"
+                type="text"
+                value={profileData.name}
+                onChange={(e) =>
+                  setProfileData({ ...profileData, name: e.target.value })
+                }
+                required
+              />
+            </div>
+            <div className="profile-modal-field">
+              <label htmlFor="profile-edit-email">Email (read-only)</label>
+              <input
+                id="profile-edit-email"
+                type="email"
+                value={profileData.email}
+                readOnly
+                disabled
+              />
+            </div>
+            <div className="profile-modal-field">
+              <label htmlFor="profile-edit-education">Education</label>
+              <input
+                id="profile-edit-education"
+                type="text"
+                value={profileData.education}
+                onChange={(e) =>
+                  setProfileData({ ...profileData, education: e.target.value })
+                }
+              />
+            </div>
+            <div className="profile-modal-field">
+              <label htmlFor="profile-edit-exam">Target Exam</label>
+              <input
+                id="profile-edit-exam"
+                type="text"
+                value={profileData.targetExam}
+                onChange={(e) =>
+                  setProfileData({ ...profileData, targetExam: e.target.value })
+                }
+              />
+            </div>
+            <div className="profile-modal-field">
+              <label>Avatar</label>
+              <div className="profile-icon-list">
+                {AVATAR_OPTIONS.map((icon) => (
+                  <button
+                    key={icon.key}
+                    type="button"
+                    className={`profile-icon-button ${
+                      selectedAvatar === icon.key ? "selected" : ""
+                    }`}
+                    onClick={() => setSelectedAvatar(icon.key)}
+                    aria-label={`Select ${icon.key} avatar`}
+                  >
+                    <img
+                      src={icon.src}
+                      alt={icon.key}
+                      className="profile-icon-option"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="profile-actions">
+              <button
+                type="submit"
+                className="qq-btn btn-primary"
+                disabled={saving}
+              >
+                {saving ? "Saving..." : "Save"}
+              </button>
+              <button
+                type="button"
+                className="qq-btn qq-btn-ghost"
+                onClick={() => setIsEditing(false)}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
         )}
-      </div>
+      </aside>
 
-      {/* User Information */}
-      <div className="profile-info">
-        <div className="profile-field">
-          <strong>Email:</strong>
-          <span>{profileData.email || "Not set"}</span>
-        </div>
-        <div className="profile-field">
-          <strong>Education:</strong>
-          <span>{profileData.education || "Not set"}</span>
-        </div>
-        <div className="profile-field">
-          <strong>Target Exam:</strong>
-          <span>{profileData.targetExam || "Not set"}</span>
-        </div>
-      </div>
-
-      {/* Practice Progress */}
-      <div className="profile-progress">
-        <div className="d-flex justify-content-between align-items-center mb-2">
-          <h3 className="profile-progress-title mb-0">Practice Progress</h3>
+      {/* Right Progress Panel */}
+      <section className="profile-progress-panel">
+        <div className="d-flex justify-content-between align-items-center mb-1">
+          <h3 className="profile-panel-title mb-0">Practice Progress</h3>
           {progress.totalAttempts > 0 && (
             <button
               type="button"
               className="profile-clear-btn"
               onClick={handleClearProgress}
             >
-              Clear
+              <Trash2 size={13} /> Clear
             </button>
           )}
         </div>
@@ -176,166 +343,83 @@ const Profile = ({
             ? "Synced with your QuickQuant account."
             : "Showing local browser progress (cloud sync connects when online)."}
         </p>
-        {progress.totalAttempts === 0 ? (
-          <p className="mb-0">No quiz attempts yet. Try a Speed-Up Calculation drill!</p>
-        ) : (
-          <div>
-            <div className="profile-stats-grid">
-              <div className="profile-stat-box">
-                <div className="profile-stat-value">{progress.totalAttempts}</div>
-                <div className="profile-stat-label">Quizzes</div>
+
+        <div className="profile-stats-grid tabular-nums">
+          <div className="profile-stat-box">
+            <div className="profile-stat-value">{progress.totalAttempts}</div>
+            <div className="profile-stat-label">Quizzes</div>
+          </div>
+          <div className="profile-stat-box">
+            <div className="profile-stat-value">{progress.accuracy}%</div>
+            <div className="profile-stat-label">Accuracy</div>
+          </div>
+          <div className="profile-stat-box">
+            <div className="profile-stat-value accent">🔥 {displayStreak}d</div>
+            <div className="profile-stat-label">Streak</div>
+          </div>
+        </div>
+
+        {/* Last 7 Days Dots */}
+        <div className="activity-strip">
+          <div className="activity-strip-label">Last 7 Days</div>
+          <div className="activity-dots">
+            {last7Days.map((day) => (
+              <div key={day.key} className="activity-day">
+                <span
+                  className={`activity-dot ${day.active ? "active" : ""} ${
+                    day.isToday ? "today" : ""
+                  }`}
+                  title={day.key}
+                />
+                <span className="activity-day-lbl">{day.label}</span>
               </div>
-              <div className="profile-stat-box">
-                <div className="profile-stat-value">{progress.accuracy}%</div>
-                <div className="profile-stat-label">Accuracy</div>
-              </div>
-              <div className="profile-stat-box">
-                <div className="profile-stat-value">
-                  {progress.dayStreak ?? localDayStreak}d
-                </div>
-                <div className="profile-stat-label">Streak 🔥</div>
+            ))}
+          </div>
+        </div>
+
+        {recommendedTopic && (
+          <div className="recommended-card">
+            <div>
+              <div className="recommended-label">Recommended Next</div>
+              <div className="recommended-title">
+                {recommendedTopic.topicTitle} ({recommendedTopic.accuracy}%)
               </div>
             </div>
-            <div className="profile-topic-list mt-3">
-              {progress.topics.map((topic) => (
-                <div key={topic.topicId} className="profile-topic-row">
-                  <span>{topic.topicTitle}</span>
-                  <span>
-                    {topic.attempts} runs · {topic.accuracy}%
-                  </span>
-                </div>
-              ))}
-            </div>
+            <Link to={recommendedTopic.link} className="qq-btn qq-btn-accent">
+              Practice <ArrowRight size={15} />
+            </Link>
           </div>
         )}
-      </div>
 
-      {/* Preferences */}
-      <div className="profile-preferences">
-        <div className="profile-preference">
-          <label htmlFor="profile-dark-mode">Theme: Dark Mode</label>
-          <label className="profile-toggle">
-            <input
-              id="profile-dark-mode"
-              type="checkbox"
-              checked={Boolean(darkMode)}
-              onChange={toggleDarkMode}
-            />
-            <span className="slider"></span>
-          </label>
-        </div>
-      </div>
-
-      {/* Edit Profile and Logout Buttons */}
-      <div className="profile-actions">
-        <button
-          type="button"
-          className="profile-edit-button"
-          onClick={() => setIsEditing(true)}
-        >
-          Edit Profile
-        </button>
-        <button type="button" className="profile-logout" onClick={handleLogout}>
-          Logout
-        </button>
-      </div>
-
-      {/* Edit Profile Modal */}
-      {isEditing && (
-        <div
-          className="profile-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-profile-title"
-        >
-          <div className="profile-modal-content">
-            <h3 id="edit-profile-title">Edit Profile</h3>
-            <form onSubmit={handleSaveChanges}>
-              <div className="profile-modal-field">
-                <label htmlFor="profile-edit-name">Name:</label>
-                <input
-                  id="profile-edit-name"
-                  type="text"
-                  value={profileData.name}
-                  onChange={(e) =>
-                    setProfileData({ ...profileData, name: e.target.value })
-                  }
-                  required
-                />
-              </div>
-              <div className="profile-modal-field">
-                <label htmlFor="profile-edit-email">Email (read-only):</label>
-                <input
-                  id="profile-edit-email"
-                  type="email"
-                  value={profileData.email}
-                  readOnly
-                  disabled
-                />
-              </div>
-              <div className="profile-modal-field">
-                <label htmlFor="profile-edit-education">Education:</label>
-                <input
-                  id="profile-edit-education"
-                  type="text"
-                  value={profileData.education}
-                  onChange={(e) =>
-                    setProfileData({ ...profileData, education: e.target.value })
-                  }
-                />
-              </div>
-              <div className="profile-modal-field">
-                <label htmlFor="profile-edit-exam">Target Exam:</label>
-                <input
-                  id="profile-edit-exam"
-                  type="text"
-                  value={profileData.targetExam}
-                  onChange={(e) =>
-                    setProfileData({ ...profileData, targetExam: e.target.value })
-                  }
-                />
-              </div>
-              <div className="profile-modal-field">
-                <label>Avatar:</label>
-                <div className="profile-icon-list">
-                  {AVATAR_OPTIONS.map((icon) => (
-                    <button
-                      key={icon.key}
-                      type="button"
-                      className={`profile-icon-button ${
-                        selectedAvatar === icon.key ? "selected" : ""
-                      }`}
-                      onClick={() => setSelectedAvatar(icon.key)}
-                      aria-label={`Select ${icon.key} avatar`}
-                    >
-                      <img
-                        src={icon.src}
-                        alt={icon.key}
-                        className="profile-icon-option"
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <button
-                type="submit"
-                className="profile-save-button"
-                disabled={saving}
-              >
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-              <button
-                type="button"
-                className="profile-cancel-button"
-                onClick={() => setIsEditing(false)}
-                disabled={saving}
-              >
-                Cancel
-              </button>
-            </form>
+        {progress.totalAttempts === 0 ? (
+          <div className="empty-live-note mt-3">
+            No quiz attempts yet. Start a 2-Min Sprint or any drill from the home page!
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="profile-topic-bars mt-3">
+            {progress.topics.map((topic) => {
+              const barTone =
+                topic.accuracy >= 80 ? "" : topic.accuracy >= 50 ? "mid" : "low";
+              return (
+                <div key={topic.topicId} className="topic-bar-row">
+                  <div className="topic-bar-head tabular-nums">
+                    <span className="fw-bold">{topic.topicTitle}</span>
+                    <span className="text-muted">
+                      {topic.attempts} runs · {topic.accuracy}%
+                    </span>
+                  </div>
+                  <div className="card-progress-track">
+                    <div
+                      className={`card-progress-fill ${barTone}`}
+                      style={{ width: `${Math.max(4, topic.accuracy)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

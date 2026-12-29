@@ -1,44 +1,91 @@
-/* Tabs.css - Neo-brutalism Style */
+/* Tabs.css - Refined Pill Tabs */
 .tabs {
   width: 100%;
 }
 
 .tab-headers {
   display: flex;
+  align-items: center;
+  gap: 8px;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border-bottom: 4px solid var(--border-color);
-  margin-bottom: 20px;
+  padding: 4px 2px 14px;
+  scrollbar-width: none;
+}
+
+.tab-headers::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-header {
-  padding: 10px 20px;
-  border: none;
-  background-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-color);
+  color: var(--muted-text-color);
   cursor: pointer;
-  border-bottom: 4px solid transparent;
-  transition: border-bottom 0.2s ease, color 0.2s ease;
   white-space: nowrap;
-  font-size: 16px;
+  font-size: 0.88rem;
   font-weight: 700;
-  color: var(--text-color);
-}
-
-.tab-header.active {
-  border-bottom: 4px solid var(--highlight-color);
-  color: var(--highlight-color);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
 .tab-header:hover {
-  color: var(--highlight-color);
+  color: var(--text-color);
+  transform: translateY(-1px);
+}
+
+.tab-header.active {
+  background-color: var(--primary-color);
+  color: #ffffff;
+  box-shadow: var(--shadow-md);
+}
+
+.dark-mode .tab-header.active {
+  color: #0f172a;
+}
+
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-muted);
+  color: var(--text-color);
+}
+
+.tab-header.active .tab-count {
+  background-color: rgba(255, 255, 255, 0.24);
+  color: inherit;
+}
+
+.dark-mode .tab-header.active .tab-count {
+  background-color: rgba(15, 23, 42, 0.2);
 }
 
 .tab-content {
   padding: 20px;
   position: relative;
-  min-height: 200px;
-  border: 4px solid var(--border-color);
+  min-height: 180px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-lg);
   background-color: var(--surface-color);
   color: var(--text-color);
-  box-shadow: 8px 8px 0px var(--shadow-color);
+  box-shadow: var(--shadow-md);
+}
+
+@media (max-width: 640px) {
+  .tab-content {
+    padding: 14px;
+    border-radius: var(--radius-md);
+  }
 }

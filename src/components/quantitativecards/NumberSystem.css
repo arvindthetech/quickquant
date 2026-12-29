@@ -1,31 +1,33 @@
-/* ComingSoon / NumberSystem styles */
+/* ComingSoon / NumberSystem styles - Refined Soft Neo-Brutalism */
 .number-system-container {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 60vh;
-  padding: 20px;
+  min-height: 55vh;
+  padding: 20px 8px;
 }
 
 .coming-soon-card {
-  max-width: 560px;
+  max-width: 520px;
   width: 100%;
-  padding: 36px 24px;
+  padding: 36px 28px;
   text-align: center;
   background-color: var(--surface-color);
   color: var(--text-color);
-  border: 4px solid var(--border-color);
-  box-shadow: 8px 8px 0px var(--shadow-color);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .coming-soon-card h2 {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
+  font-size: 1.5rem;
   color: var(--text-color);
 }
 
 .coming-soon-text {
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: 0.98rem;
+  font-weight: 500;
   color: var(--muted-text-color);
   margin-bottom: 24px;
 }
