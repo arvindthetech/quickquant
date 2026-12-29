@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import './Tabs.css';
 
 const Tabs = ({ children }) => {
-  const [activeTab, setActiveTab] = useState(children[0].props.label);
+  const panels = React.Children.toArray(children);
+  const [activeTab, setActiveTab] = useState(panels[0]?.props?.label || '');
 
   const handleClick = (label) => {
     setActiveTab(label);
@@ -11,10 +12,13 @@ const Tabs = ({ children }) => {
 
   return (
     <div className="tabs">
-      <div className="tab-headers">
-        {children.map((child) => (
+      <div className="tab-headers" role="tablist">
+        {panels.map((child) => (
           <button
             key={child.props.label}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === child.props.label}
             className={`tab-header ${activeTab === child.props.label ? 'active' : ''}`}
             onClick={() => handleClick(child.props.label)}
           >
@@ -22,9 +26,9 @@ const Tabs = ({ children }) => {
           </button>
         ))}
       </div>
-      <div className="tab-content">
+      <div className="tab-content" role="tabpanel">
         <AnimatePresence mode="wait">
-          {children.map((child) => {
+          {panels.map((child) => {
             if (child.props.label !== activeTab) return null;
             return (
               <motion.div
@@ -32,7 +36,7 @@ const Tabs = ({ children }) => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.25 }}
               >
                 {child.props.children}
               </motion.div>
@@ -44,8 +48,8 @@ const Tabs = ({ children }) => {
   );
 };
 
-const TabPanel = ({ label, children }) => {
-  return <div label={label}>{children}</div>;
+const TabPanel = ({ children }) => {
+  return <div>{children}</div>;
 };
 
 export { Tabs, TabPanel };

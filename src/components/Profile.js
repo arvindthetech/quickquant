@@ -1,8 +1,8 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import "./Profile.css";
 
-// Import icons directly
 import male1 from "../assets/avatar/male1.png";
 import male2 from "../assets/avatar/male2.png";
 import male3 from "../assets/avatar/male3.png";
@@ -10,38 +10,60 @@ import female1 from "../assets/avatar/female1.png";
 import female2 from "../assets/avatar/female2.png";
 import female3 from "../assets/avatar/female3.png";
 
-const Profile = ({ user, onLogout }) => {
+const ICONS = [
+  { name: "male1", src: male1 },
+  { name: "male2", src: male2 },
+  { name: "male3", src: male3 },
+  { name: "female1", src: female1 },
+  { name: "female2", src: female2 },
+  { name: "female3", src: female3 },
+];
+
+const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [selectedIcon, setSelectedIcon] = useState(user?.icon || male1); // Default icon
+  const [selectedIcon, setSelectedIcon] = useState(user?.icon || male1);
   const [profileData, setProfileData] = useState({
-    name: user?.name || "John Doe",
-    email: user?.email || "john.doe@example.com",
-    phone: user?.phone || "+1 123 456 7890",
-    bio: user?.bio || "Finance enthusiast...",
+    name: user?.name || "",
+    email: user?.email || "",
+    education: user?.education || "",
+    targetExam: user?.targetExam || "",
   });
   const navigate = useNavigate();
 
-  // Pre-designed icons
-  const icons = [
-    { name: "male1", src: male1 },
-    { name: "male2", src: male2 },
-    { name: "male3", src: male3 },
-    { name: "female1", src: female1 },
-    { name: "female2", src: female2 },
-    { name: "female3", src: female3 },
-  ];
+  useEffect(() => {
+    if (user) {
+      setSelectedIcon(user.icon || male1);
+      setProfileData({
+        name: user.name || "",
+        email: user.email || "",
+        education: user.education || "",
+        targetExam: user.targetExam || "",
+      });
+    }
+  }, [user]);
 
-  // Handle logout
+  if (authLoading) {
+    return (
+      <div className="profile-section text-center">
+        <p className="mb-0">Loading profile...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+
   const handleLogout = () => {
     onLogout();
-    navigate("/"); // Redirect to home page
+    toast.info("Logged out successfully.");
+    navigate("/");
   };
 
-  // Handle save changes
   const handleSaveChanges = (e) => {
     e.preventDefault();
-    // Save changes to backend (mock for now)
     setIsEditing(false);
+    toast.info("Profile updated locally. Backend sync is not connected yet.");
   };
 
   return (
@@ -50,44 +72,44 @@ const Profile = ({ user, onLogout }) => {
       <div className="profile-header">
         <div className="profile-icon-container">
           <img
-            src={selectedIcon} // Use the imported icon directly
-            alt="Profile Icon"
+            src={selectedIcon}
+            alt="Profile avatar"
             className="profile-icon"
           />
         </div>
-        <h2 className="profile-name">{profileData.name}</h2>
-        <p className="profile-username">{user?.username || "@johndoe123"}</p>
+        <h2 className="profile-name">{profileData.name || "Learner"}</h2>
+        {profileData.targetExam && (
+          <p className="profile-username">Target: {profileData.targetExam}</p>
+        )}
       </div>
 
       {/* User Information */}
       <div className="profile-info">
         <div className="profile-field">
           <strong>Email:</strong>
-          <span>{profileData.email}</span>
+          <span>{profileData.email || "Not set"}</span>
         </div>
         <div className="profile-field">
-          <strong>Phone:</strong>
-          <span>{profileData.phone}</span>
+          <strong>Education:</strong>
+          <span>{profileData.education || "Not set"}</span>
         </div>
         <div className="profile-field">
-          <strong>Bio:</strong>
-          <span>{profileData.bio}</span>
+          <strong>Target Exam:</strong>
+          <span>{profileData.targetExam || "Not set"}</span>
         </div>
       </div>
 
       {/* Preferences */}
       <div className="profile-preferences">
         <div className="profile-preference">
-          <span>Theme: Dark Mode</span>
+          <label htmlFor="profile-dark-mode">Theme: Dark Mode</label>
           <label className="profile-toggle">
-            <input type="checkbox" />
-            <span className="slider"></span>
-          </label>
-        </div>
-        <div className="profile-preference">
-          <span>Notifications</span>
-          <label className="profile-toggle">
-            <input type="checkbox" defaultChecked />
+            <input
+              id="profile-dark-mode"
+              type="checkbox"
+              checked={Boolean(darkMode)}
+              onChange={toggleDarkMode}
+            />
             <span className="slider"></span>
           </label>
         </div>
@@ -96,25 +118,27 @@ const Profile = ({ user, onLogout }) => {
       {/* Edit Profile and Logout Buttons */}
       <div className="profile-actions">
         <button
+          type="button"
           className="profile-edit-button"
           onClick={() => setIsEditing(true)}
         >
           Edit Profile
         </button>
-        <button className="profile-logout" onClick={handleLogout}>
+        <button type="button" className="profile-logout" onClick={handleLogout}>
           Logout
         </button>
       </div>
 
       {/* Edit Profile Modal */}
       {isEditing && (
-        <div className="profile-modal">
+        <div className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title">
           <div className="profile-modal-content">
-            <h3>Edit Profile</h3>
+            <h3 id="edit-profile-title">Edit Profile</h3>
             <form onSubmit={handleSaveChanges}>
               <div className="profile-modal-field">
-                <label>Name:</label>
+                <label htmlFor="profile-edit-name">Name:</label>
                 <input
+                  id="profile-edit-name"
                   type="text"
                   value={profileData.name}
                   onChange={(e) =>
@@ -123,8 +147,9 @@ const Profile = ({ user, onLogout }) => {
                 />
               </div>
               <div className="profile-modal-field">
-                <label>Email:</label>
+                <label htmlFor="profile-edit-email">Email:</label>
                 <input
+                  id="profile-edit-email"
                   type="email"
                   value={profileData.email}
                   onChange={(e) =>
@@ -133,37 +158,46 @@ const Profile = ({ user, onLogout }) => {
                 />
               </div>
               <div className="profile-modal-field">
-                <label>Phone:</label>
+                <label htmlFor="profile-edit-education">Education:</label>
                 <input
-                  type="tel"
-                  value={profileData.phone}
+                  id="profile-edit-education"
+                  type="text"
+                  value={profileData.education}
                   onChange={(e) =>
-                    setProfileData({ ...profileData, phone: e.target.value })
+                    setProfileData({ ...profileData, education: e.target.value })
                   }
                 />
               </div>
               <div className="profile-modal-field">
-                <label>Bio:</label>
-                <textarea
-                  value={profileData.bio}
+                <label htmlFor="profile-edit-exam">Target Exam:</label>
+                <input
+                  id="profile-edit-exam"
+                  type="text"
+                  value={profileData.targetExam}
                   onChange={(e) =>
-                    setProfileData({ ...profileData, bio: e.target.value })
+                    setProfileData({ ...profileData, targetExam: e.target.value })
                   }
                 />
               </div>
               <div className="profile-modal-field">
                 <label>Avatar:</label>
                 <div className="profile-icon-list">
-                  {icons.map((icon) => (
-                    <img
+                  {ICONS.map((icon) => (
+                    <button
                       key={icon.name}
-                      src={icon.src} // Use the imported icon directly
-                      alt={icon.name}
-                      className={`profile-icon-option ${
+                      type="button"
+                      className={`profile-icon-button ${
                         selectedIcon === icon.src ? "selected" : ""
                       }`}
                       onClick={() => setSelectedIcon(icon.src)}
-                    />
+                      aria-label={`Select ${icon.name} avatar`}
+                    >
+                      <img
+                        src={icon.src}
+                        alt={icon.name}
+                        className="profile-icon-option"
+                      />
+                    </button>
                   ))}
                 </div>
               </div>

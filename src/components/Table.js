@@ -1,25 +1,49 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Play, Flag, RotateCcw } from 'lucide-react';
-import './Table.css';
+import {
+  clampNumber,
+  generateNumericOptions,
+  normalizeRange,
+} from '../utils/quizHelpers';
+import './QuizPage.css';
+
+const MIN_TABLE = 1;
+const MAX_TABLE = 30;
 
 const Table = () => {
-  const [activeTab, setActiveTab] = useState('learning'); // Tabs: 'learning' or 'practice'
-  const [tablesRange, setTablesRange] = useState({ start: 1, end: 5 }); // For practice part
-  const [questions, setQuestions] = useState([]); // Store 10 questions
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0); // Track current question
-  const [selectedOption, setSelectedOption] = useState(null); // User's selected option
-  const [score, setScore] = useState({ correct: 0, incorrect: 0 }); // Track score
-  const [timeLeft, setTimeLeft] = useState(0); // Time taken to solve the quiz
-  const [isQuizActive, setIsQuizActive] = useState(false); // Track if quiz is active
-  const [isQuizEnded, setIsQuizEnded] = useState(false); // Track if quiz has ended
-  const [startTime, setStartTime] = useState(null); // Track quiz start time
+  const [activeTab, setActiveTab] = useState('learning');
+  const [tablesRange, setTablesRange] = useState({ start: 1, end: 5 });
+  const [questions, setQuestions] = useState([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [score, setScore] = useState({ correct: 0, incorrect: 0 });
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [isQuizActive, setIsQuizActive] = useState(false);
+  const [isQuizEnded, setIsQuizEnded] = useState(false);
+  const [startTime, setStartTime] = useState(null);
+  const advanceTimerRef = useRef(null);
 
-  // Generate tables for the learning part
+  const clearAdvanceTimer = () => {
+    if (advanceTimerRef.current) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearAdvanceTimer, []);
+
+  const effectiveRange = normalizeRange(
+    tablesRange.start,
+    tablesRange.end,
+    MIN_TABLE,
+    MAX_TABLE
+  );
+
   const generateTables = () => {
     const tables = [];
-    for (let i = tablesRange.start; i <= tablesRange.end; i++) {
+    for (let i = effectiveRange.start; i <= effectiveRange.end; i += 1) {
       const tableRow = [];
-      for (let j = 1; j <= 10; j++) {
+      for (let j = 1; j <= 10; j += 1) {
         tableRow.push(i * j);
       }
       tables.push({ number: i, values: tableRow });
@@ -27,54 +51,61 @@ const Table = () => {
     return tables;
   };
 
-  // Generate 10 random questions for the practice part
   const generateQuestions = () => {
-    const { start, end } = tablesRange;
-    const questions = [];
-    for (let i = 0; i < 10; i++) {
+    const { start, end } = effectiveRange;
+    const generated = [];
+    for (let i = 0; i < 10; i += 1) {
       const num1 = Math.floor(Math.random() * (end - start + 1)) + start;
       const num2 = Math.floor(Math.random() * 10) + 1;
       const answer = num1 * num2;
-      const options = generateOptions(answer);
-      questions.push({ num1, num2, answer, options });
+      const options = generateNumericOptions(answer, { minValue: 1 });
+      generated.push({ num1, num2, answer, options });
     }
-    return questions;
+    return generated;
   };
 
-  // Generate 4 options (1 correct, 3 incorrect)
-  const generateOptions = (correctAnswer) => {
-    const options = [correctAnswer];
-    while (options.length < 4) {
-      const randomOption = correctAnswer + (Math.floor(Math.random() * 10) - 5);
-      if (!options.includes(randomOption)) {
-        options.push(randomOption);
-      }
+  const handleRangeChange = (field, rawValue) => {
+    if (rawValue === '') {
+      setTablesRange((prev) => ({ ...prev, [field]: '' }));
+      return;
     }
-    return options.sort(() => Math.random() - 0.5); // Shuffle options
+    const clamped = clampNumber(rawValue, MIN_TABLE, MAX_TABLE, MIN_TABLE);
+    setTablesRange((prev) => ({ ...prev, [field]: clamped }));
   };
 
-  // Start the quiz for the practice part
+  const endQuiz = () => {
+    clearAdvanceTimer();
+    setIsQuizActive(false);
+    setIsQuizEnded(true);
+    setElapsedSeconds(startTime ? Math.floor((Date.now() - startTime) / 1000) : 0);
+  };
+
   const startQuiz = () => {
+    clearAdvanceTimer();
+    setTablesRange(effectiveRange);
     setQuestions(generateQuestions());
+    setSelectedOption(null);
     setIsQuizActive(true);
     setIsQuizEnded(false);
     setScore({ correct: 0, incorrect: 0 });
     setCurrentQuestionIndex(0);
     setStartTime(Date.now());
-    setTimeLeft(0);
+    setElapsedSeconds(0);
   };
 
-  // Handle user's answer selection
   const handleAnswerSelection = (option) => {
+    if (selectedOption !== null) return;
     setSelectedOption(option);
-    if (option === questions[currentQuestionIndex].answer) {
+    const current = questions[currentQuestionIndex];
+    if (option === current.answer) {
       setScore((prev) => ({ ...prev, correct: prev.correct + 1 }));
     } else {
       setScore((prev) => ({ ...prev, incorrect: prev.incorrect + 1 }));
     }
-    setTimeout(() => {
-      if (currentQuestionIndex < 9) {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
+    advanceTimerRef.current = setTimeout(() => {
+      advanceTimerRef.current = null;
+      if (currentQuestionIndex < questions.length - 1) {
+        setCurrentQuestionIndex((prev) => prev + 1);
         setSelectedOption(null);
       } else {
         endQuiz();
@@ -82,35 +113,41 @@ const Table = () => {
     }, 800);
   };
 
-  // End the quiz
-  const endQuiz = () => {
-    setIsQuizActive(false);
-    setIsQuizEnded(true);
-    setTimeLeft(Math.floor((Date.now() - startTime) / 1000));
-  };
-
-  // Change range during the quiz
   const changeRange = () => {
+    clearAdvanceTimer();
+    setSelectedOption(null);
     setIsQuizActive(false);
     setIsQuizEnded(false);
     setQuestions([]);
   };
 
+  const currentQuestion = questions[currentQuestionIndex];
+
+  const getOptionButtonClass = (option) => {
+    if (selectedOption === null) return 'btn quiz-btn-outline quiz-option-btn w-100';
+    if (option === currentQuestion.answer) return 'btn btn-success quiz-option-btn w-100';
+    if (option === selectedOption) return 'btn btn-danger quiz-option-btn w-100';
+    return 'btn quiz-btn-outline quiz-option-btn w-100';
+  };
+
   return (
-    <div className="table-page" style={styles.page}>
-      <div className="container mt-4">
-        <h2 className="text-center mb-4" style={styles.heading}> Tables Explorer </h2>
-        <div className="text-center mb-4">
+    <div className="quiz-page table-page">
+      <div className="container mt-3">
+        <h2 className="text-center mb-4 quiz-heading">Tables Explorer</h2>
+        <div className="quiz-mode-tabs mb-4">
           <button
-            className={`btn ${activeTab === 'learning' ? 'btn-primary' : 'btn-outline-primary'} me-2`}
-            style={styles.tabButton}
-            onClick={() => setActiveTab('learning')}
+            type="button"
+            className={`btn quiz-btn ${activeTab === 'learning' ? 'btn-primary' : 'quiz-btn-outline'}`}
+            onClick={() => {
+              clearAdvanceTimer();
+              setActiveTab('learning');
+            }}
           >
             📘 Learning Mode
           </button>
           <button
-            className={`btn ${activeTab === 'practice' ? 'btn-primary' : 'btn-outline-primary'}`}
-            style={styles.tabButton}
+            type="button"
+            className={`btn quiz-btn ${activeTab === 'practice' ? 'btn-primary' : 'quiz-btn-outline'}`}
             onClick={() => setActiveTab('practice')}
           >
             🎯 Practice Mode
@@ -119,47 +156,45 @@ const Table = () => {
 
         {activeTab === 'learning' ? (
           <div>
-            <div className="row justify-content-center">
+            <div className="row justify-content-center mb-3">
               <div className="col-md-6">
                 <div className="mb-3">
-                  <label htmlFor="startRange" className="form-label" style={styles.label}>
-                    Start Range (1-30):
+                  <label htmlFor="tableStartRange" className="form-label quiz-label">
+                    Start Range ({MIN_TABLE}-{MAX_TABLE}):
                   </label>
                   <input
                     type="number"
-                    id="startRange"
-                    className="form-control"
-                    style={styles.input}
+                    id="tableStartRange"
+                    className="form-control quiz-input"
                     value={tablesRange.start}
-                    min="1"
-                    max="30"
-                    onChange={(e) => setTablesRange((prev) => ({ ...prev, start: parseInt(e.target.value) }))}
+                    min={MIN_TABLE}
+                    max={MAX_TABLE}
+                    onChange={(e) => handleRangeChange('start', e.target.value)}
                   />
                 </div>
                 <div className="mb-3">
-                  <label htmlFor="endRange" className="form-label" style={styles.label}>
-                    End Range (1-30):
+                  <label htmlFor="tableEndRange" className="form-label quiz-label">
+                    End Range ({MIN_TABLE}-{MAX_TABLE}):
                   </label>
                   <input
                     type="number"
-                    id="endRange"
-                    className="form-control"
-                    style={styles.input}
+                    id="tableEndRange"
+                    className="form-control quiz-input"
                     value={tablesRange.end}
-                    min="1"
-                    max="30"
-                    onChange={(e) => setTablesRange((prev) => ({ ...prev, end: parseInt(e.target.value) }))}
+                    min={MIN_TABLE}
+                    max={MAX_TABLE}
+                    onChange={(e) => handleRangeChange('end', e.target.value)}
                   />
                 </div>
               </div>
             </div>
             <div className="row">
               {generateTables().map((table) => (
-                <div key={table.number} className="col-md-4 mb-4">
-                  <div className="card h-100" style={styles.card}>
+                <div key={table.number} className="col-12 col-sm-6 col-md-4 mb-4">
+                  <div className="card quiz-card h-100">
                     <div className="card-body text-center">
-                      <h5 className="card-title" style={styles.cardTitle}>Table of {table.number}</h5>
-                      <p className="card-text" style={styles.cardText}>{table.values.join(', ')}</p>
+                      <h5 className="card-title">Table of {table.number}</h5>
+                      <p className="card-text">{table.values.join(', ')}</p>
                     </div>
                   </div>
                 </div>
@@ -169,61 +204,53 @@ const Table = () => {
         ) : (
           <div className="text-center">
             {!isQuizActive && !isQuizEnded ? (
-              <div>
+              <div className="mx-auto" style={{ maxWidth: '480px' }}>
                 <div className="mb-3">
-                  <label htmlFor="startRange" className="form-label" style={styles.label}>
-                    Start Range (1-30):
+                  <label htmlFor="tableQuizStart" className="form-label quiz-label">
+                    Start Range ({MIN_TABLE}-{MAX_TABLE}):
                   </label>
                   <input
                     type="number"
-                    id="startRange"
-                    className="form-control"
-                    style={styles.input}
+                    id="tableQuizStart"
+                    className="form-control quiz-input"
                     value={tablesRange.start}
-                    min="1"
-                    max="30"
-                    onChange={(e) => setTablesRange((prev) => ({ ...prev, start: parseInt(e.target.value) }))}
+                    min={MIN_TABLE}
+                    max={MAX_TABLE}
+                    onChange={(e) => handleRangeChange('start', e.target.value)}
                   />
                 </div>
                 <div className="mb-3">
-                  <label htmlFor="endRange" className="form-label" style={styles.label}>
-                    End Range (1-30):
+                  <label htmlFor="tableQuizEnd" className="form-label quiz-label">
+                    End Range ({MIN_TABLE}-{MAX_TABLE}):
                   </label>
                   <input
                     type="number"
-                    id="endRange"
-                    className="form-control"
-                    style={styles.input}
+                    id="tableQuizEnd"
+                    className="form-control quiz-input"
                     value={tablesRange.end}
-                    min="1"
-                    max="30"
-                    onChange={(e) => setTablesRange((prev) => ({ ...prev, end: parseInt(e.target.value) }))}
+                    min={MIN_TABLE}
+                    max={MAX_TABLE}
+                    onChange={(e) => handleRangeChange('end', e.target.value)}
                   />
                 </div>
-                <button className="btn btn-success" style={styles.button} onClick={startQuiz}>
-                  <Play size={18} className="me-2" /> Start Quiz
+                <button type="button" className="btn btn-success quiz-btn d-inline-flex align-items-center gap-2" onClick={startQuiz}>
+                  <Play size={18} /> Start Quiz
                 </button>
               </div>
             ) : isQuizActive ? (
               <div>
-                <div className="mb-3" style={styles.question}>
-                  Question {currentQuestionIndex + 1} of 10
+                <div className="mb-3 quiz-question">
+                  Question {currentQuestionIndex + 1} of {questions.length}
                 </div>
-                <div className="mb-3" style={styles.question}>
-                  What is {questions[currentQuestionIndex]?.num1} × {questions[currentQuestionIndex]?.num2}?
+                <div className="mb-4 quiz-question">
+                  What is {currentQuestion?.num1} × {currentQuestion?.num2}?
                 </div>
                 <div className="row">
-                  {questions[currentQuestionIndex]?.options.map((option, index) => (
+                  {currentQuestion?.options.map((option, index) => (
                     <div key={index} className="col-md-6 mb-3">
                       <button
-                        className={`btn w-100 ${
-                          selectedOption === option
-                            ? option === questions[currentQuestionIndex].answer
-                              ? 'btn-success'
-                              : 'btn-danger'
-                            : 'btn-outline-secondary'
-                        }`}
-                        style={styles.optionButton}
+                        type="button"
+                        className={getOptionButtonClass(option)}
                         onClick={() => handleAnswerSelection(option)}
                         disabled={selectedOption !== null}
                       >
@@ -232,25 +259,25 @@ const Table = () => {
                     </div>
                   ))}
                 </div>
-                <div className="d-flex justify-content-center gap-3 mt-3">
-                  <button className="btn btn-danger d-flex align-items-center gap-2" style={styles.button} onClick={endQuiz}>
+                <div className="d-flex justify-content-center flex-wrap gap-3 mt-3">
+                  <button type="button" className="btn btn-danger quiz-btn d-flex align-items-center gap-2" onClick={endQuiz}>
                     <Flag size={18} /> End Quiz
                   </button>
-                  <button className="btn btn-secondary d-flex align-items-center gap-2" style={styles.button} onClick={changeRange}>
+                  <button type="button" className="btn btn-secondary quiz-btn d-flex align-items-center gap-2" onClick={changeRange}>
                     <RotateCcw size={18} /> Change Range
                   </button>
                 </div>
               </div>
             ) : (
               <div>
-                <h3 style={styles.quizEndHeading}>🎉 Quiz Completed!</h3>
-                <div className="mt-3" style={styles.score}>⏱️ Time Taken: {timeLeft} seconds</div>
-                <div className="mt-3" style={styles.score}>✅ Correct: {score.correct} | ❌ Incorrect: {score.incorrect}</div>
-                <div className="d-flex justify-content-center gap-3 mt-3">
-                  <button className="btn btn-primary d-flex align-items-center gap-2" style={styles.button} onClick={startQuiz}>
+                <h3 className="quiz-end-heading">🎉 Quiz Completed!</h3>
+                <div className="mt-3 quiz-score">⏱️ Time Taken: {elapsedSeconds} seconds</div>
+                <div className="mt-3 quiz-score">✅ Correct: {score.correct} | ❌ Incorrect: {score.incorrect}</div>
+                <div className="d-flex justify-content-center flex-wrap gap-3 mt-4">
+                  <button type="button" className="btn btn-primary quiz-btn d-flex align-items-center gap-2" onClick={startQuiz}>
                     <RotateCcw size={18} /> Restart Quiz
                   </button>
-                  <button className="btn btn-secondary d-flex align-items-center gap-2" style={styles.button} onClick={changeRange}>
+                  <button type="button" className="btn btn-secondary quiz-btn d-flex align-items-center gap-2" onClick={changeRange}>
                     <RotateCcw size={18} /> Change Range
                   </button>
                 </div>
@@ -261,98 +288,6 @@ const Table = () => {
       </div>
     </div>
   );
-};
-
-// Styles
-const styles = {
-  page: {
-    background: '#ffffff', // White background
-    minHeight: '100vh',
-    padding: '20px',
-    border: '4px solid #000000', // Thick black border
-    boxShadow: '8px 8px 0px #000000', // Bold shadow
-  },
-  heading: {
-    color: '#000000', // Black text
-    fontWeight: '700',
-    fontSize: '2rem',
-  },
-  label: {
-    fontSize: '1rem',
-    fontWeight: '700',
-    color: '#000000', // Black text
-  },
-  input: {
-    border: '4px solid #000000', // Thick black border
-    borderRadius: '0', // Sharp edges
-    padding: '10px',
-    fontSize: '1rem',
-    fontWeight: '700', // Bold text
-  },
-  select: {
-    border: '4px solid #000000', // Thick black border
-    borderRadius: '0', // Sharp edges
-    padding: '10px',
-    fontSize: '1rem',
-    fontWeight: '700', // Bold text
-  },
-  tabButton: {
-    border: '4px solid #000000', // Thick black border
-    borderRadius: '0', // Sharp edges
-    padding: '10px 20px',
-    fontSize: '1rem',
-    fontWeight: '700', // Bold text
-    boxShadow: '4px 4px 0px #000000', // Bold shadow
-    transition: 'transform 0.3s ease',
-  },
-  button: {
-    border: '4px solid #000000', // Thick black border
-    borderRadius: '0', // Sharp edges
-    padding: '10px 20px',
-    fontSize: '1rem',
-    fontWeight: '700', // Bold text
-    boxShadow: '4px 4px 0px #000000', // Bold shadow
-    transition: 'transform 0.3s ease',
-  },
-  optionButton: {
-    border: '4px solid #000000', // Thick black border
-    borderRadius: '0', // Sharp edges
-    padding: '10px 20px',
-    fontSize: '1rem',
-    fontWeight: '700', // Bold text
-    boxShadow: '4px 4px 0px #000000', // Bold shadow
-    transition: 'transform 0.3s ease',
-  },
-  card: {
-    border: '4px solid #000000', // Thick black border
-    borderRadius: '0', // Sharp edges
-    boxShadow: '4px 4px 0px #000000', // Bold shadow
-  },
-  cardTitle: {
-    fontSize: '1.25rem',
-    fontWeight: '700',
-    color: '#000000', // Black text
-  },
-  cardText: {
-    fontSize: '1rem',
-    fontWeight: '700',
-    color: '#000000', // Black text
-  },
-  question: {
-    fontSize: '24px',
-    color: '#000000', // Black text
-    fontWeight: '700', // Bold text
-  },
-  quizEndHeading: {
-    fontSize: '2rem',
-    color: '#000000', // Black text
-    fontWeight: '700', // Bold text
-  },
-  score: {
-    fontSize: '1.25rem',
-    color: '#000000', // Black text
-    fontWeight: '700', // Bold text
-  },
 };
 
 export default Table;

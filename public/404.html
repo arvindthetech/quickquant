@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Redirecting...</title>
     <script>
-      // Redirect to index.html
-      sessionStorage.redirect = location.pathname;
-      location.href = '/quickquant/';
+      // Preserve pathname, query string (e.g. ?token=...), and hash for SPA routing
+      sessionStorage.redirect = location.pathname + location.search + location.hash;
+      location.replace('/quickquant/');
     </script>
   </head>
   <body>

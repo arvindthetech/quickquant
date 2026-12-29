@@ -1,24 +1,28 @@
 import React, { useState } from 'react';
 import { Mail, Facebook, Twitter, Instagram, Linkedin } from 'lucide-react';
-import './Contact.css'; // Create this file for styling
+import { toast } from 'react-toastify';
+import apiClient from '../api/client';
+import './Contact.css';
+
+const INITIAL_FORM = {
+  name: '',
+  email: '',
+  subject: '',
+  message: '',
+  suggestion: '',
+};
 
 const Contact = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-    suggestion: '',
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false); // To disable button during submission
-  const [submissionError, setSubmissionError] = useState(''); // To display error messages
-  const [submissionSuccess, setSubmissionSuccess] = useState(false); // To indicate successful submission
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState('');
+  const [submissionSuccess, setSubmissionSuccess] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    setSubmissionError(''); // Clear any previous error on input change
-    setSubmissionSuccess(false); // Reset success message on input change
+    setSubmissionError('');
+    setSubmissionSuccess(false);
   };
 
   const handleSubmit = async (e) => {
@@ -28,50 +32,26 @@ const Contact = () => {
     setSubmissionSuccess(false);
 
     try {
-      // Determine the correct API endpoint based on the environment
-      const apiUrl = process.env.NODE_ENV === 'production'
-        ? 'https://quickquant-backend.onrender.com/api/contact'
-        : 'http://localhost:5000/api/contact';
-      
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
-
-      setIsSubmitting(false);
-
-      if (response.ok) {
-        setSubmissionSuccess(true);
-        alert('Thank you for contacting us! We will get back to you soon.');
-        // Reset the form
-        setFormData({
-          name: '',
-          email: '',
-          subject: '',
-          message: '',
-          suggestion: '',
-        });
-      } else {
-        const errorData = await response.json();
-        console.error('Contact form submission failed:', errorData);
-        setSubmissionError(errorData.message || 'Something went wrong. Please try again later.');
-        alert(errorData.message || 'Something went wrong. Please try again later.');
-      }
+      await apiClient.post('/api/contact', formData);
+      setSubmissionSuccess(true);
+      toast.success('Thank you for contacting us! We will get back to you soon.');
+      setFormData(INITIAL_FORM);
     } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        'Failed to connect to the server. Please try again later.';
+      console.error('Contact form submission failed:', error);
+      setSubmissionError(message);
+      toast.error(message);
+    } finally {
       setIsSubmitting(false);
-      console.error('Error submitting form:', error);
-      setSubmissionError('Failed to connect to the server. Please try again later.');
-      alert('Failed to connect to the server. Please try again later.');
     }
   };
 
   return (
     <div className="contact-page">
       <div className="container mt-4">
-        <h2 className="text-center mb-4"> Contact Us </h2>
+        <h2 className="text-center mb-4">Contact Us</h2>
         <div className="text-center mb-4">
           <p>
             Hello, amazing learners! We’re thrilled that you’re using QuickQuant to master your skills.
@@ -146,29 +126,29 @@ const Contact = () => {
               <button type="submit" className="btn btn-primary w-100" disabled={isSubmitting}>
                 {isSubmitting ? 'Sending...' : 'Send Message'}
               </button>
-              {submissionError && <div className="mt-2 text-danger">{submissionError}</div>}
-              {submissionSuccess && <div className="mt-2 text-success">Message sent successfully!</div>}
+              {submissionError && <div className="mt-2 text-danger" role="alert">{submissionError}</div>}
+              {submissionSuccess && <div className="mt-2 text-success" role="status">Message sent successfully!</div>}
             </form>
           </div>
         </div>
 
         {/* Contact Information */}
         <div className="text-center mt-5">
-          <h3> Contact Information</h3>
+          <h3>Contact Information</h3>
           <p>
             <Mail size={20} className="me-2" /> support@quickquant.com
           </p>
           <div className="social-links mt-3">
-            <a href="https://www.facebook.com/arvindthetech" aria-label="Facebook">
+            <a href="https://www.facebook.com/arvindthetech" aria-label="Facebook" target="_blank" rel="noopener noreferrer">
               <Facebook size={24} />
             </a>
-            <a href="https://twitter.com/arvindthetech" aria-label="Twitter">
+            <a href="https://twitter.com/arvindthetech" aria-label="Twitter" target="_blank" rel="noopener noreferrer">
               <Twitter size={24} />
             </a>
-            <a href="https://www.instagram.com/arvindthetech/" aria-label="Instagram">
+            <a href="https://www.instagram.com/arvindthetech/" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
               <Instagram size={24} />
             </a>
-            <a href="https://www.linkedin.com/in/arvindthetech/" aria-label="LinkedIn">
+            <a href="https://www.linkedin.com/in/arvindthetech/" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
               <Linkedin size={24} />
             </a>
           </div>

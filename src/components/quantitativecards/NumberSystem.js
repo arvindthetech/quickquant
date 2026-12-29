@@ -1,14 +1,8 @@
 import React from 'react';
-import './NumberSystem.css'; // Import CSS file for blinking animation
+import ComingSoon from '../ComingSoon';
 
 const NumberSystem = () => {
-  return (
-    <div className="number-system-container">
-      <h1 className="blinking-text">
-        We are working on it, coming soon. All the best!
-      </h1>
-    </div>
-  );
+  return <ComingSoon title="Number System" />;
 };
 
 export default NumberSystem;

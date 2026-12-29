@@ -2,14 +2,15 @@
 .profile-section {
   max-width: 600px;
   margin: 0 auto;
-  padding: 20px;
-  background-color: #ffffff; /* White background */
-  border: 4px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
-  box-shadow: 8px 8px 0px #000000; /* Bold shadow */
+  padding: 24px;
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  border: 4px solid var(--border-color);
+  border-radius: 0;
+  box-shadow: 8px 8px 0px var(--shadow-color);
+  text-align: left;
 }
 
-/* Profile Header */
 .profile-header {
   text-align: center;
   margin-bottom: 20px;
@@ -23,25 +24,25 @@
 .profile-icon {
   width: 100px;
   height: 100px;
-  border: 4px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
+  border: 4px solid var(--border-color);
+  border-radius: 0;
   object-fit: cover;
-  box-shadow: 4px 4px 0px #000000; /* Bold shadow */
+  box-shadow: 4px 4px 0px var(--shadow-color);
 }
 
 .profile-name {
-  margin: 10px 0 5px;
+  margin: 12px 0 4px;
   font-size: 24px;
-  font-weight: 700; /* Bold text */
-  color: #000000; /* Black text */
+  font-weight: 800;
+  color: var(--text-color);
 }
 
 .profile-username {
   margin: 0;
-  color: #555555; /* Dark gray text */
+  color: var(--muted-text-color);
+  font-weight: 600;
 }
 
-/* Profile Info */
 .profile-info {
   margin-bottom: 20px;
 }
@@ -52,17 +53,15 @@
 
 .profile-field strong {
   display: block;
-  margin-bottom: 5px;
-  font-weight: 700; /* Bold text */
-  color: #000000; /* Black text */
+  margin-bottom: 4px;
+  font-weight: 700;
+  color: var(--text-color);
 }
 
 .profile-field span {
-  cursor: pointer;
-  color: #000000; /* Black text */
+  color: var(--text-color);
 }
 
-/* Preferences */
 .profile-preferences {
   margin-bottom: 20px;
 }
@@ -72,13 +71,14 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
+  font-weight: 600;
 }
 
 .profile-toggle {
   position: relative;
   display: inline-block;
-  width: 40px;
-  height: 20px;
+  width: 44px;
+  height: 22px;
 }
 
 .profile-toggle input {
@@ -93,39 +93,38 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #d1d5db; /* Light gray */
-  border: 2px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
+  background-color: #9ca3af;
+  border: 2px solid var(--border-color);
+  border-radius: 0;
   cursor: pointer;
-  transition: 0.4s;
+  transition: 0.3s;
 }
 
 .slider:before {
   position: absolute;
   content: "";
-  height: 16px;
-  width: 16px;
+  height: 14px;
+  width: 14px;
   left: 2px;
   bottom: 2px;
-  background-color: #ffffff; /* White background */
-  border: 2px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
-  transition: 0.4s;
+  background-color: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 0;
+  transition: 0.3s;
 }
 
-input:checked + .slider {
-  background-color: #ff6b6b; /* Bright red */
+.profile-toggle input:checked + .slider {
+  background-color: var(--highlight-color);
 }
 
-input:checked + .slider:before {
-  transform: translateX(20px);
+.profile-toggle input:checked + .slider:before {
+  transform: translateX(22px);
 }
 
-/* Edit Profile and Logout Buttons */
 .profile-actions {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   margin-top: 20px;
 }
 
@@ -133,32 +132,32 @@ input:checked + .slider:before {
 .profile-logout {
   flex: 1;
   padding: 10px 20px;
-  border: 4px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
+  border: 4px solid var(--border-color);
+  border-radius: 0;
   cursor: pointer;
   font-size: 16px;
-  font-weight: 700; /* Bold text */
-  transition: background-color 0.3s ease, transform 0.3s ease;
-  box-shadow: 4px 4px 0px #000000; /* Bold shadow */
+  font-weight: 700;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  box-shadow: 4px 4px 0px var(--shadow-color);
 }
 
 .profile-edit-button {
-  background-color: #ff6b6b; /* Bright red */
-  color: #ffffff; /* White text */
+  background-color: var(--highlight-color);
+  color: #ffffff;
 }
 
 .profile-edit-button:hover {
-  background-color: #ff9f9f; /* Lighter red on hover */
+  background-color: var(--highlight-hover-color);
   transform: translateY(-2px);
 }
 
 .profile-logout {
-  background-color: #000000; /* Black background */
-  color: #ffffff; /* White text */
+  background-color: var(--text-color);
+  color: var(--surface-color);
 }
 
 .profile-logout:hover {
-  background-color: #333333; /* Darker black on hover */
+  opacity: 0.9;
   transform: translateY(-2px);
 }
 
@@ -169,20 +168,24 @@ input:checked + .slider:before {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.6);
   display: flex;
   justify-content: center;
   align-items: center;
+  z-index: 1050;
 }
 
 .profile-modal-content {
-  background-color: #ffffff; /* White background */
-  padding: 20px;
-  border: 4px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
-  box-shadow: 8px 8px 0px #000000; /* Bold shadow */
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  padding: 24px;
+  border: 4px solid var(--border-color);
+  border-radius: 0;
+  box-shadow: 8px 8px 0px var(--shadow-color);
   width: 90%;
   max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .profile-modal-field {
@@ -192,25 +195,23 @@ input:checked + .slider:before {
 .profile-modal-field label {
   display: block;
   margin-bottom: 5px;
-  font-weight: 700; /* Bold text */
-  color: #000000; /* Black text */
+  font-weight: 700;
+  color: var(--text-color);
 }
 
 .profile-modal-field input,
 .profile-modal-field textarea {
   width: 100%;
-  padding: 8px;
-  border: 4px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
-  background-color: #ffffff; /* White background */
-  color: #000000; /* Black text */
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  padding: 8px 10px;
+  border: 4px solid var(--border-color);
+  border-radius: 0;
+  background-color: var(--input-bg);
+  color: var(--text-color);
 }
 
 .profile-modal-field input:focus,
 .profile-modal-field textarea:focus {
-  border-color: #ff6b6b; /* Bright red border on focus */
-  box-shadow: 0 0 8px #ff6b6b; /* Red shadow on focus */
+  border-color: var(--highlight-color);
   outline: none;
 }
 
@@ -221,67 +222,43 @@ input:checked + .slider:before {
   margin-top: 10px;
 }
 
-.profile-icon-option {
-  width: 50px;
-  height: 50px;
-  border: 4px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
+.profile-icon-button {
+  padding: 0;
+  background: transparent;
+  border: 4px solid var(--border-color);
   cursor: pointer;
-  transition: opacity 0.3s ease, border-color 0.3s ease;
+  line-height: 0;
 }
 
-.profile-icon-option:hover {
-  opacity: 0.8;
+.profile-icon-button.selected {
+  border-color: var(--highlight-color);
 }
 
-.profile-icon-option.selected {
-  border-color: #ff6b6b; /* Bright red border */
+.profile-icon-option {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  display: block;
 }
 
 .profile-save-button,
 .profile-cancel-button {
   padding: 8px 16px;
-  border: 4px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
+  border: 4px solid var(--border-color);
+  border-radius: 0;
   cursor: pointer;
   font-size: 16px;
-  font-weight: 700; /* Bold text */
-  transition: background-color 0.3s ease, transform 0.3s ease;
-  box-shadow: 4px 4px 0px #000000; /* Bold shadow */
+  font-weight: 700;
+  box-shadow: 4px 4px 0px var(--shadow-color);
 }
 
 .profile-save-button {
-  background-color: #ff6b6b; /* Bright red */
-  color: #ffffff; /* White text */
+  background-color: var(--highlight-color);
+  color: #ffffff;
   margin-right: 10px;
 }
 
-.profile-save-button:hover {
-  background-color: #ff9f9f; /* Lighter red on hover */
-  transform: translateY(-2px);
-}
-
 .profile-cancel-button {
-  background-color: #ffffff; /* White background */
-  color: #000000; /* Black text */
-}
-
-.profile-cancel-button:hover {
-  background-color: #f0f0f0; /* Light gray on hover */
-  transform: translateY(-2px);
-}
-
-/* Header Profile Icon */
-.header-profile-icon {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #000000; /* Thick black border */
-  border-radius: 0; /* Sharp edges */
-  object-fit: cover;
-  cursor: pointer;
-  transition: opacity 0.3s ease;
-}
-
-.header-profile-icon:hover {
-  opacity: 0.8;
+  background-color: var(--background-color);
+  color: var(--text-color);
 }

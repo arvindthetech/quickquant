@@ -7,23 +7,25 @@
     <meta name="theme-color" content="#000000" />
     <meta
       name="description"
-      content="Web site created using create-react-app"
+      content="QuickQuant helps SSC, Banking, and Railways aspirants build calculation speed and master quantitative aptitude with interactive practice quizzes."
     />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <title>Quick Quant</title>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
     <script>
-      // Handle redirection
+      // Restore SPA route saved by 404.html (only for same-app paths)
       if (sessionStorage.redirect) {
         const redirect = sessionStorage.redirect;
         delete sessionStorage.redirect;
-        window.history.replaceState(null, null, redirect);
+        if (typeof redirect === 'string' && redirect.startsWith('/quickquant/')) {
+          window.history.replaceState(null, '', redirect);
+        }
       }
     </script>
   </body>

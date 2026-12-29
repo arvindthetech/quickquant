@@ -1,18 +1,57 @@
-/* index.css - Neo-brutalism Style */
+/* index.css - Neo-brutalism Theme Variables & Base Styles */
+:root {
+  --primary-color: #1e3a8a; /* Deep Blue */
+  --accent-color: #f97316; /* Bright Orange */
+  --highlight-color: #ff6b6b; /* Coral Red */
+  --highlight-hover-color: #ff9f9f; /* Lighter Coral */
+  --background-color: #f3f4f6; /* Light Gray */
+  --surface-color: #ffffff; /* Card/Page Surface */
+  --input-bg: #ffffff;
+  --text-color: #1f2937; /* Dark Gray */
+  --muted-text-color: #555555;
+  --border-color: #000000; /* Black */
+  --button-hover-color: #fb923c; /* Lighter Orange */
+  --shadow-color: #000000;
+}
+
+.dark-mode {
+  --primary-color: #4ecdc4; /* Bright Teal */
+  --accent-color: #ff6b6b; /* Bright Red */
+  --highlight-color: #ff6b6b;
+  --highlight-hover-color: #ff9f9f;
+  --background-color: #1e1e1e; /* Dark Background */
+  --surface-color: #1f2937; /* Dark Surface */
+  --input-bg: #111827;
+  --text-color: #f9fafb; /* Near White Text */
+  --muted-text-color: #d1d5db;
+  --border-color: #f9fafb; /* Near White Border */
+  --button-hover-color: #374151; /* Subtle Dark Hover */
+  --shadow-color: #f9fafb;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   font-family: 'Poppins', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #f9f9f9; /* Light background */
-  color: #000000; /* Black text */
+  background-color: var(--background-color);
+  color: var(--text-color);
+  overflow-x: hidden;
+  transition: background-color 0.3s, color 0.3s;
 }
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
-  background-color: #ffffff; /* White background */
-  border: 2px solid #000000; /* Thick black border */
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  border: 2px solid var(--border-color);
   padding: 4px;
-  border-radius: 0; /* Sharp edges */
+  border-radius: 0;
 }

@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import { Eye, EyeOff } from "lucide-react"; // Show/hide password toggle
-import { GoogleLogin } from "@react-oauth/google"; // Google login
-import { toast, ToastContainer } from "react-toastify"; // Toast notifications
-import "react-toastify/dist/ReactToastify.css"; // Toastify CSS
+import { Eye, EyeOff } from "lucide-react";
+import { GoogleLogin } from "@react-oauth/google";
+import { toast } from "react-toastify";
+import apiClient from "../api/client";
 import "./Auth.css";
 
 const Auth = ({ onAuthSuccess }) => {
@@ -22,7 +21,6 @@ const Auth = ({ onAuthSuccess }) => {
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const navigate = useNavigate();
 
-  // Toggle login/signup mode
   const toggleAuthMode = () => {
     setIsLogin((prev) => !prev);
     setError("");
@@ -32,13 +30,12 @@ const Auth = ({ onAuthSuccess }) => {
     setConfirmPassword("");
     setEducation("");
     setTargetExam("");
+    setAgreeToTerms(false);
   };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       setError("Please enter a valid email address");
@@ -63,24 +60,21 @@ const Auth = ({ onAuthSuccess }) => {
     setLoading(true);
     setError("");
 
-    const url = isLogin
-      ? "https://quickquant-backend.onrender.com/api/auth/login"
-      : "https://quickquant-backend.onrender.com/api/auth/signup";
-
+    const endpoint = isLogin ? "/api/auth/login" : "/api/auth/signup";
     const payload = isLogin
       ? { email, password, rememberMe }
       : { name, email, password, education, targetExam, rememberMe };
 
     try {
-      const response = await axios.post(url, payload);
-      const { token } = response.data;
+      const response = await apiClient.post(endpoint, payload);
+      const { token, user } = response.data;
 
       if (typeof onAuthSuccess === "function") {
-        onAuthSuccess(token);
+        onAuthSuccess(token, user || null, rememberMe);
       }
 
       toast.success(isLogin ? "Login successful!" : "Signup successful!");
-      setTimeout(() => navigate("/"), 500);
+      navigate("/");
     } catch (err) {
       const errorMessage = err.response?.data?.message || "Something went wrong";
       setError(errorMessage);
@@ -90,35 +84,35 @@ const Auth = ({ onAuthSuccess }) => {
     }
   };
 
-  // Handle Google login success
   const handleGoogleSuccess = async (credentialResponse) => {
+    setLoading(true);
+    setError("");
     try {
-      const response = await axios.post(
-        "https://quickquant-backend.onrender.com/api/auth/google",
-        { credential: credentialResponse.credential }
-      );
+      const response = await apiClient.post("/api/auth/google", {
+        credential: credentialResponse.credential,
+      });
 
       const { token, user } = response.data;
 
       if (typeof onAuthSuccess === "function") {
-        onAuthSuccess(token, user);
+        onAuthSuccess(token, user || null, true);
       }
 
-      toast.success(`Welcome, ${user.name}!`);
-      setTimeout(() => navigate("/"), 500);
+      toast.success(user?.name ? `Welcome, ${user.name}!` : "Login successful!");
+      navigate("/");
     } catch (err) {
       const errorMessage = err.response?.data?.message || "Google login failed";
       setError(errorMessage);
       toast.error(errorMessage);
+    } finally {
+      setLoading(false);
     }
   };
 
-  // Handle Google login failure
   const handleGoogleFailure = () => {
     toast.error("Google login failed. Please try again.");
   };
 
-  // Handle guest mode
   const handleGuestMode = () => {
     navigate("/");
     toast.info("You are in guest mode. Some features may be limited.");
@@ -126,17 +120,17 @@ const Auth = ({ onAuthSuccess }) => {
 
   return (
     <div className="auth-container">
-      <ToastContainer />
       <div className="auth-box">
         <h2>{isLogin ? "Login" : "Signup"}</h2>
 
-        {error && <p className="error-message">{error}</p>}
+        {error && <p className="error-message" role="alert">{error}</p>}
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {!isLogin && (
             <div className="input-group">
-              <label>Name</label>
+              <label htmlFor="auth-name">Name</label>
               <input
+                id="auth-name"
                 type="text"
                 placeholder="Enter your name"
                 value={name}
@@ -147,8 +141,9 @@ const Auth = ({ onAuthSuccess }) => {
           )}
 
           <div className="input-group">
-            <label>Email</label>
+            <label htmlFor="auth-email">Email</label>
             <input
+              id="auth-email"
               type="email"
               placeholder="Enter your email"
               value={email}
@@ -158,9 +153,10 @@ const Auth = ({ onAuthSuccess }) => {
           </div>
 
           <div className="input-group">
-            <label>Password</label>
+            <label htmlFor="auth-password">Password</label>
             <div className="password-input-wrapper">
               <input
+                id="auth-password"
                 type={showPassword ? "text" : "password"}
                 placeholder="Enter your password"
                 value={password}
@@ -171,6 +167,7 @@ const Auth = ({ onAuthSuccess }) => {
                 type="button"
                 className="password-toggle"
                 onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -179,8 +176,9 @@ const Auth = ({ onAuthSuccess }) => {
 
           {!isLogin && (
             <div className="input-group">
-              <label>Confirm Password</label>
+              <label htmlFor="auth-confirm-password">Confirm Password</label>
               <input
+                id="auth-confirm-password"
                 type="password"
                 placeholder="Confirm your password"
                 value={confirmPassword}
@@ -193,8 +191,9 @@ const Auth = ({ onAuthSuccess }) => {
           {!isLogin && (
             <div className="two-inputs">
               <div className="input-group">
-                <label>Education</label>
+                <label htmlFor="auth-education">Education</label>
                 <input
+                  id="auth-education"
                   type="text"
                   placeholder="e.g., B.Sc, BA, B.Tech"
                   value={education}
@@ -204,8 +203,9 @@ const Auth = ({ onAuthSuccess }) => {
               </div>
 
               <div className="input-group">
-                <label>Target Exam</label>
+                <label htmlFor="auth-target-exam">Target Exam</label>
                 <input
+                  id="auth-target-exam"
                   type="text"
                   placeholder="e.g., SSC, Banking, Railways"
                   value={targetExam}
@@ -219,22 +219,24 @@ const Auth = ({ onAuthSuccess }) => {
           {!isLogin && (
             <div className="terms-checkbox">
               <input
+                id="auth-terms"
                 type="checkbox"
                 checked={agreeToTerms}
                 onChange={(e) => setAgreeToTerms(e.target.checked)}
                 required
               />
-              <label>I agree to the terms and conditions</label>
+              <label htmlFor="auth-terms">I agree to the terms and conditions</label>
             </div>
           )}
 
           <div className="remember-me">
             <input
+              id="auth-remember"
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
             />
-            <label>Remember me</label>
+            <label htmlFor="auth-remember">Remember me</label>
           </div>
 
           <button type="submit" className="auth-button" disabled={loading}>
@@ -242,10 +244,10 @@ const Auth = ({ onAuthSuccess }) => {
           </button>
         </form>
 
-        <div class="relative flex py-3 items-center">
-          <div class="flex-grow border-t border-gray-400"></div>
-            <span class="flex-shrink mx-4 text-gray-400">or</span>
-          <div class="flex-grow border-t border-gray-400"></div>
+        <div className="auth-divider">
+          <span className="auth-divider-line" />
+          <span className="auth-divider-text">or</span>
+          <span className="auth-divider-line" />
         </div>
 
         <div className="social-login">
@@ -254,13 +256,14 @@ const Auth = ({ onAuthSuccess }) => {
 
         <p className="auth-toggle-text">
           {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
-          <button onClick={toggleAuthMode} className="toggle-button">
+          <button type="button" onClick={toggleAuthMode} className="toggle-button">
             {isLogin ? "Signup" : "Login"}
           </button>
         </p>
 
         {isLogin && (
           <button
+            type="button"
             className="forgot-password"
             onClick={() => navigate("/forgot-password")}
           >
@@ -268,7 +271,7 @@ const Auth = ({ onAuthSuccess }) => {
           </button>
         )}
 
-        <button className="guest-mode-button" onClick={handleGuestMode}>
+        <button type="button" className="guest-mode-button" onClick={handleGuestMode}>
           Continue as Guest
         </button>
       </div>

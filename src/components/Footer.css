@@ -1,20 +1,12 @@
 /* Footer.css - Neo-brutalism Style */
-:root {
-  --primary-color: #1E3A8A; /* Deep Blue */
-  --accent-color: #F97316; /* Bright Orange */
-  --background-color: #F3F4F6; /* Light Gray */
-  --text-color: #1F2937; /* Dark Gray */
-  --border-color: #000000; /* Black */
-  --button-hover-color: #FB923C; /* Lighter Orange */
+.footer-logo-img {
+  height: 40px;
+  border: 2px solid var(--border-color);
+  border-radius: 0;
 }
 
-.dark-mode {
-  --primary-color: #4ECDC4; /* Bright Teal */
-  --accent-color: #FF6B6B; /* Bright Red */
-  --background-color: #1E1E1E; /* Dark Background */
-  --text-color: #FFFFFF; /* White Text */
-  --border-color: #FFFFFF; /* White Border */
-  --button-hover-color: #FF9F9F; /* Lighter Red */
+.footer-legal-links a {
+  display: inline;
 }
 
 .footer {

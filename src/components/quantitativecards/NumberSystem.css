@@ -1,27 +1,31 @@
-/* NumberSystem.css */
+/* ComingSoon / NumberSystem styles */
 .number-system-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh; /* Full viewport height */
-    background-color: #f0f0f0; /* Light background */
-  }
-  
-  .blinking-text {
-    font-size: 2rem;
-    font-weight: bold;
-    color: #000000; /* Black text */
-    animation: blink 1.5s infinite; /* Blinking animation */
-  }
-  
-  @keyframes blink {
-    0% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 1;
-    }
-  }
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 60vh;
+  padding: 20px;
+}
+
+.coming-soon-card {
+  max-width: 560px;
+  width: 100%;
+  padding: 36px 24px;
+  text-align: center;
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  border: 4px solid var(--border-color);
+  box-shadow: 8px 8px 0px var(--shadow-color);
+}
+
+.coming-soon-card h2 {
+  margin-bottom: 16px;
+  color: var(--text-color);
+}
+
+.coming-soon-text {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  margin-bottom: 24px;
+}

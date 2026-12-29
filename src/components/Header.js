@@ -1,21 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSearch, faSun, faMoon } from "@fortawesome/free-solid-svg-icons";
+import { Search, Sun, Moon } from "lucide-react";
 import logo from "../assets/logo1.png";
-import male1 from "../assets/avatar/male1.png"; // Default avatar
+import male1 from "../assets/avatar/male1.png";
 import "./Header.css";
 
 const Header = ({ user, searchQuery, setSearchQuery, suggestions, darkMode, toggleDarkMode }) => {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchBarRef = useRef(null);
 
-  // Toggle search bar on mobile
   const toggleSearch = () => {
-    setIsSearchExpanded(!isSearchExpanded);
+    setIsSearchExpanded((prev) => !prev);
   };
 
-  // Close search bar when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (searchBarRef.current && !searchBarRef.current.contains(event.target)) {
@@ -29,21 +26,19 @@ const Header = ({ user, searchQuery, setSearchQuery, suggestions, darkMode, togg
     };
   }, []);
 
-  // Handle search input change
   const handleInputChange = (e) => {
     setSearchQuery(e.target.value);
   };
 
-  // Handle suggestion click
   const handleSuggestionClick = () => {
-    setIsSearchExpanded(false); // Close the search bar
-    setSearchQuery(""); // Clear the search query
+    setIsSearchExpanded(false);
+    setSearchQuery("");
   };
 
   return (
     <header className={`header ${darkMode ? "dark-mode" : ""}`}>
       <div className="header-container">
-        {/* Logo, Name, and Tagline (Clickable) */}
+        {/* Logo, Name, and Tagline */}
         <Link to="/" className="header-brand">
           <img src={logo} alt="App Logo" className="header-logo" />
           <div>
@@ -65,19 +60,22 @@ const Header = ({ user, searchQuery, setSearchQuery, suggestions, darkMode, togg
               className="search-input"
               value={searchQuery}
               onChange={handleInputChange}
+              aria-label="Search topics"
             />
-            <FontAwesomeIcon
-              icon={faSearch}
-              className="search-icon"
+            <button
+              type="button"
+              className="search-icon-btn"
               onClick={toggleSearch}
               aria-label="Search"
-            />
+            >
+              <Search size={20} className="search-icon" />
+            </button>
             {/* Suggestions Dropdown */}
             {suggestions.length > 0 && (
               <div className="suggestions-dropdown">
-                {suggestions.map((suggestion, index) => (
+                {suggestions.map((suggestion) => (
                   <Link
-                    key={index}
+                    key={suggestion.link}
                     to={suggestion.link}
                     className="suggestion-item"
                     onClick={handleSuggestionClick}
@@ -90,8 +88,13 @@ const Header = ({ user, searchQuery, setSearchQuery, suggestions, darkMode, togg
           </div>
 
           {/* Dark Mode Toggle */}
-          <button className="dark-mode-toggle" onClick={toggleDarkMode} aria-label="Toggle Dark Mode">
-            <FontAwesomeIcon icon={darkMode ? faSun : faMoon} />
+          <button
+            type="button"
+            className="dark-mode-toggle"
+            onClick={toggleDarkMode}
+            aria-label={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          >
+            {darkMode ? <Sun size={20} /> : <Moon size={20} />}
           </button>
 
           {/* User Authentication */}
