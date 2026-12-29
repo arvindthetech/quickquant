@@ -262,3 +262,65 @@
   background-color: var(--background-color);
   color: var(--text-color);
 }
+
+.profile-progress {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 4px solid var(--border-color);
+  background-color: var(--background-color);
+}
+
+.profile-progress-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.profile-progress-note {
+  font-size: 0.85rem;
+  color: var(--muted-text-color);
+  margin-bottom: 12px;
+}
+
+.profile-clear-btn {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 3px solid var(--border-color);
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.profile-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.profile-stat-box {
+  padding: 10px 8px;
+  text-align: center;
+  border: 3px solid var(--border-color);
+  background-color: var(--surface-color);
+}
+
+.profile-stat-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--primary-color);
+}
+
+.profile-stat-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted-text-color);
+}
+
+.profile-topic-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-top: 2px solid var(--border-color);
+}

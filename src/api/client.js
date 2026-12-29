@@ -1,7 +1,7 @@
 import axios from "axios";
 
 export const API_BASE_URL =
-  process.env.REACT_APP_API_URL || "https://quickquant-backend.onrender.com";
+  import.meta.env.VITE_API_URL || "https://quickquant-backend.onrender.com";
 
 const TOKEN_KEY = "token";
 

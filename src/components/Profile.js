@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { clearAttempts, getOverallStats } from "../utils/progressStore";
 import "./Profile.css";
 
 import male1 from "../assets/avatar/male1.png";
@@ -22,6 +23,7 @@ const ICONS = [
 const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState(user?.icon || male1);
+  const [progress, setProgress] = useState(() => getOverallStats());
   const [profileData, setProfileData] = useState({
     name: user?.name || "",
     email: user?.email || "",
@@ -66,6 +68,12 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
     toast.info("Profile updated locally. Backend sync is not connected yet.");
   };
 
+  const handleClearProgress = () => {
+    clearAttempts();
+    setProgress(getOverallStats());
+    toast.info("Local practice history cleared.");
+  };
+
   return (
     <div className="profile-section">
       {/* Profile Header */}
@@ -97,6 +105,55 @@ const Profile = ({ user, authLoading, onLogout, darkMode, toggleDarkMode }) => {
           <strong>Target Exam:</strong>
           <span>{profileData.targetExam || "Not set"}</span>
         </div>
+      </div>
+
+      {/* Local Practice Progress */}
+      <div className="profile-progress">
+        <div className="d-flex justify-content-between align-items-center mb-2">
+          <h3 className="profile-progress-title mb-0">Practice Progress</h3>
+          {progress.totalAttempts > 0 && (
+            <button
+              type="button"
+              className="profile-clear-btn"
+              onClick={handleClearProgress}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        <p className="profile-progress-note">
+          Saved locally in this browser (backend sync coming next).
+        </p>
+        {progress.totalAttempts === 0 ? (
+          <p className="mb-0">No quiz attempts yet. Try a Speed-Up Calculation drill!</p>
+        ) : (
+          <div>
+            <div className="profile-stats-grid">
+              <div className="profile-stat-box">
+                <div className="profile-stat-value">{progress.totalAttempts}</div>
+                <div className="profile-stat-label">Quizzes</div>
+              </div>
+              <div className="profile-stat-box">
+                <div className="profile-stat-value">{progress.accuracy}%</div>
+                <div className="profile-stat-label">Accuracy</div>
+              </div>
+              <div className="profile-stat-box">
+                <div className="profile-stat-value">{progress.totalCorrect}</div>
+                <div className="profile-stat-label">Correct</div>
+              </div>
+            </div>
+            <div className="profile-topic-list mt-3">
+              {progress.topics.map((topic) => (
+                <div key={topic.topicId} className="profile-topic-row">
+                  <span>{topic.topicTitle}</span>
+                  <span>
+                    {topic.attempts} runs · {topic.accuracy}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Preferences */}

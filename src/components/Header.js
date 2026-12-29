@@ -5,7 +5,14 @@ import logo from "../assets/logo1.png";
 import male1 from "../assets/avatar/male1.png";
 import "./Header.css";
 
-const Header = ({ user, searchQuery, setSearchQuery, suggestions, darkMode, toggleDarkMode }) => {
+const Header = ({
+  user,
+  searchQuery,
+  setSearchQuery,
+  suggestions,
+  darkMode,
+  toggleDarkMode,
+}) => {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchBarRef = useRef(null);
 
@@ -34,6 +41,8 @@ const Header = ({ user, searchQuery, setSearchQuery, suggestions, darkMode, togg
     setIsSearchExpanded(false);
     setSearchQuery("");
   };
+
+  const hasQuery = searchQuery.trim().length > 0;
 
   return (
     <header className={`header ${darkMode ? "dark-mode" : ""}`}>
@@ -71,18 +80,25 @@ const Header = ({ user, searchQuery, setSearchQuery, suggestions, darkMode, togg
               <Search size={20} className="search-icon" />
             </button>
             {/* Suggestions Dropdown */}
-            {suggestions.length > 0 && (
-              <div className="suggestions-dropdown">
-                {suggestions.map((suggestion) => (
-                  <Link
-                    key={suggestion.link}
-                    to={suggestion.link}
-                    className="suggestion-item"
-                    onClick={handleSuggestionClick}
-                  >
-                    {suggestion.title}
-                  </Link>
-                ))}
+            {hasQuery && (
+              <div className="suggestions-dropdown" role="listbox">
+                {suggestions.length > 0 ? (
+                  suggestions.map((suggestion) => (
+                    <Link
+                      key={suggestion.link}
+                      to={suggestion.link}
+                      className="suggestion-item d-flex justify-content-between align-items-center"
+                      onClick={handleSuggestionClick}
+                    >
+                      <span>{suggestion.title}</span>
+                      {suggestion.status === "coming-soon" && (
+                        <span className="suggestion-badge">Soon</span>
+                      )}
+                    </Link>
+                  ))
+                ) : (
+                  <div className="suggestion-empty">No topics found</div>
+                )}
               </div>
             )}
           </div>

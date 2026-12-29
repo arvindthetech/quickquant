@@ -1,0 +1,126 @@
+const STORAGE_KEY = "quickquant_progress_v1";
+const MAX_ATTEMPTS = 100;
+
+const safeReadAttempts = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const safeWriteAttempts = (attempts) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(attempts));
+  } catch {
+    // Ignore storage quota or privacy mode errors
+  }
+};
+
+/**
+ * Save a compact quiz attempt summary locally.
+ * Structured so it maps 1:1 to a future MongoDB summary collection.
+ */
+export const saveAttempt = ({
+  topicId,
+  topicTitle,
+  difficulty,
+  correct,
+  incorrect,
+  totalQuestions,
+  elapsedSeconds,
+}) => {
+  const attempt = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    topicId,
+    topicTitle: topicTitle || topicId,
+    difficulty: difficulty || "default",
+    correct,
+    incorrect,
+    totalQuestions: totalQuestions || correct + incorrect,
+    elapsedSeconds,
+    createdAt: new Date().toISOString(),
+  };
+
+  const existing = safeReadAttempts();
+  const updated = [attempt, ...existing].slice(0, MAX_ATTEMPTS);
+  safeWriteAttempts(updated);
+  return attempt;
+};
+
+export const getAttempts = () => safeReadAttempts();
+
+export const clearAttempts = () => {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+};
+
+export const getTopicStats = (topicId) => {
+  const attempts = safeReadAttempts().filter((a) => a.topicId === topicId);
+  if (attempts.length === 0) return null;
+
+  const totals = attempts.reduce(
+    (acc, item) => ({
+      correct: acc.correct + item.correct,
+      incorrect: acc.incorrect + item.incorrect,
+      elapsedSeconds: acc.elapsedSeconds + item.elapsedSeconds,
+      bestTime:
+        item.correct > 0 && (acc.bestTime === null || item.elapsedSeconds < acc.bestTime)
+          ? item.elapsedSeconds
+          : acc.bestTime,
+    }),
+    { correct: 0, incorrect: 0, elapsedSeconds: 0, bestTime: null }
+  );
+
+  const answered = totals.correct + totals.incorrect;
+  return {
+    attempts: attempts.length,
+    accuracy: answered > 0 ? Math.round((totals.correct / answered) * 100) : 0,
+    avgTimeSeconds: Math.round(totals.elapsedSeconds / attempts.length),
+    bestTimeSeconds: totals.bestTime,
+    lastAttemptAt: attempts[0].createdAt,
+  };
+};
+
+export const getOverallStats = () => {
+  const attempts = safeReadAttempts();
+  const totalCorrect = attempts.reduce((sum, a) => sum + a.correct, 0);
+  const totalIncorrect = attempts.reduce((sum, a) => sum + a.incorrect, 0);
+  const totalAnswered = totalCorrect + totalIncorrect;
+
+  const byTopic = new Map();
+  attempts.forEach((a) => {
+    const prev = byTopic.get(a.topicId) || {
+      topicId: a.topicId,
+      topicTitle: a.topicTitle,
+      attempts: 0,
+      correct: 0,
+      incorrect: 0,
+    };
+    prev.attempts += 1;
+    prev.correct += a.correct;
+    prev.incorrect += a.incorrect;
+    byTopic.set(a.topicId, prev);
+  });
+
+  return {
+    totalAttempts: attempts.length,
+    totalCorrect,
+    totalIncorrect,
+    accuracy: totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0,
+    recentAttempts: attempts.slice(0, 5),
+    topics: Array.from(byTopic.values()).map((entry) => {
+      const answered = entry.correct + entry.incorrect;
+      return {
+        ...entry,
+        accuracy: answered > 0 ? Math.round((entry.correct / answered) * 100) : 0,
+      };
+    }),
+  };
+};

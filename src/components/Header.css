@@ -119,6 +119,23 @@
   background-color: var(--button-hover-color); /* Accent color on hover */
 }
 
+.suggestion-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  background-color: var(--highlight-color);
+  color: #ffffff;
+  border: 2px solid var(--border-color);
+}
+
+.suggestion-empty {
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  color: var(--muted-text-color);
+  text-align: center;
+}
+
 /* Dark Mode Toggle */
 .dark-mode-toggle {
   background: none;

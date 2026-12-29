@@ -121,3 +121,27 @@ h1, h2, h3 {
     font-size: 1.5rem;
   }
 }
+
+.card-coming-soon {
+  opacity: 0.85;
+}
+
+.card-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 6px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  background-color: var(--highlight-color);
+  color: #ffffff;
+  border: 2px solid var(--border-color);
+}
+
+.route-loading {
+  padding: 60px 20px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-color);
+}
