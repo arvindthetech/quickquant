@@ -11,6 +11,11 @@ export const TOPIC_CATEGORIES = [
       { id: "addition", title: "Addition", link: "/addition", icon: "add", status: "live" },
       { id: "subtraction", title: "Subtraction", link: "/subtraction", icon: "remove", status: "live" },
       { id: "multiplication", title: "Multiplication", link: "/multiplication", icon: "close", status: "live" },
+      { id: "division", title: "Division", link: "/division", icon: "percent", status: "live" },
+      { id: "fractions", title: "Fractions ↔ %", link: "/fractions", icon: "pie_chart", status: "live" },
+      { id: "divisibility", title: "Divisibility Rules", link: "/divisibility", icon: "fact_check", status: "live" },
+      { id: "unit-digit", title: "Unit Digit", link: "/unit-digit", icon: "pin", status: "live" },
+      { id: "speed-challenge", title: "2-Min Challenge", link: "/speed-challenge", icon: "bolt", status: "live" },
     ],
   },
   {
@@ -19,7 +24,7 @@ export const TOPIC_CATEGORIES = [
     topics: [
       { id: "number-system", title: "Number System", link: "/quantitativecards/number-system", icon: "123", status: "coming-soon" },
       { id: "power-indices", title: "Power, Indices & Surds", link: "/quantitativecards/power-indices", icon: "superscript", status: "coming-soon" },
-      { id: "simplification", title: "Simplification", link: "/quantitativecards/simplification", icon: "calculate", status: "coming-soon" },
+      { id: "simplification", title: "Simplification", link: "/quantitativecards/simplification", icon: "calculate", status: "live" },
       { id: "algebra", title: "Algebra", link: "/quantitativecards/algebra", icon: "speed_1_2x", status: "coming-soon" },
       { id: "quadratic-equation", title: "Quadratic Equation", link: "/quantitativecards/quadratic-equation", icon: "science", status: "coming-soon" },
       { id: "lcm-hcf", title: "LCM HCF", link: "/quantitativecards/lcm-hcf", icon: "ruler", status: "coming-soon" },

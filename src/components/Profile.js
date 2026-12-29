@@ -10,6 +10,7 @@ import {
 import {
   clearAttempts,
   clearRemoteProgress,
+  computeDayStreak,
   fetchRemoteProgress,
   getOverallStats,
 } from "../utils/progressStore";
@@ -121,6 +122,8 @@ const Profile = ({
     );
   };
 
+  const localDayStreak = computeDayStreak(progress.recentAttempts || []);
+
   return (
     <div className="profile-section">
       {/* Profile Header */}
@@ -187,8 +190,10 @@ const Profile = ({
                 <div className="profile-stat-label">Accuracy</div>
               </div>
               <div className="profile-stat-box">
-                <div className="profile-stat-value">{progress.totalCorrect}</div>
-                <div className="profile-stat-label">Correct</div>
+                <div className="profile-stat-value">
+                  {progress.dayStreak ?? localDayStreak}d
+                </div>
+                <div className="profile-stat-label">Streak 🔥</div>
               </div>
             </div>
             <div className="profile-topic-list mt-3">

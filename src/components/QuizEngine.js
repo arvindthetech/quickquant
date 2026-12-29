@@ -10,6 +10,7 @@ import RangeExplorer from "./RangeExplorer";
 import "./QuizPage.css";
 
 const DEFAULT_QUESTION_COUNT = 10;
+const QUESTION_COUNT_OPTIONS = [10, 20, 30];
 
 const QuizEngine = ({
   topicId,
@@ -18,13 +19,18 @@ const QuizEngine = ({
   rangeConfig = null,
   difficulties = null,
   questionCount = DEFAULT_QUESTION_COUNT,
+  allowQuestionCountSelect = true,
   advanceDelayMs = 800,
   buildLearningItems = null,
+  learningItems = null,
   learningColClassName = "col-6 col-md-4 mb-4",
   generateQuestions,
   useRangeForQuiz = false,
 }) => {
-  const hasLearningMode = Boolean(rangeConfig && buildLearningItems);
+  const hasRangeLearning = Boolean(rangeConfig && buildLearningItems);
+  const hasStaticLearning = Boolean(learningItems && learningItems.length > 0);
+  const hasLearningMode = hasRangeLearning || hasStaticLearning;
+
   const [activeTab, setActiveTab] = useState(
     hasLearningMode ? "learning" : "practice"
   );
@@ -36,10 +42,13 @@ const QuizEngine = ({
   const [difficulty, setDifficulty] = useState(
     difficulties?.[0]?.value || "default"
   );
+  const [selectedCount, setSelectedCount] = useState(questionCount);
   const [questions, setQuestions] = useState([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
   const [score, setScore] = useState({ correct: 0, incorrect: 0 });
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isQuizActive, setIsQuizActive] = useState(false);
   const [isQuizEnded, setIsQuizEnded] = useState(false);
@@ -85,7 +94,7 @@ const QuizEngine = ({
           difficulty: useRangeForQuiz ? "range" : difficulty,
           correct: finalScore.correct,
           incorrect: finalScore.incorrect,
-          totalQuestions: questions.length || questionCount,
+          totalQuestions: questions.length || selectedCount,
           elapsedSeconds: totalElapsed,
         });
         setTopicStats(getTopicStats(topicId));
@@ -96,8 +105,8 @@ const QuizEngine = ({
       clearAdvanceTimer,
       difficulty,
       heading,
-      questionCount,
       questions.length,
+      selectedCount,
       topicId,
       useRangeForQuiz,
     ]
@@ -114,13 +123,15 @@ const QuizEngine = ({
     }
 
     const generated = useRangeForQuiz
-      ? generateQuestions(effectiveRange, questionCount)
-      : generateQuestions(difficulty, questionCount);
+      ? generateQuestions(effectiveRange, selectedCount)
+      : generateQuestions(difficulty, selectedCount);
 
     scoreRef.current = { correct: 0, incorrect: 0 };
     startTimeRef.current = Date.now();
     setQuestions(generated);
     setScore({ correct: 0, incorrect: 0 });
+    setStreak(0);
+    setBestStreak(0);
     setMistakes([]);
     setSelectedOption(null);
     setCurrentQuestionIndex(0);
@@ -131,10 +142,10 @@ const QuizEngine = ({
     clearAdvanceTimer,
     difficulty,
     generateQuestions,
-    questionCount,
     range.end,
     range.start,
     rangeConfig,
+    selectedCount,
     useRangeForQuiz,
   ]);
 
@@ -153,13 +164,21 @@ const QuizEngine = ({
       scoreRef.current = nextScore;
       setScore(nextScore);
 
-      if (!isCorrect) {
+      if (isCorrect) {
+        setStreak((prev) => {
+          const next = prev + 1;
+          setBestStreak((best) => Math.max(best, next));
+          return next;
+        });
+      } else {
+        setStreak(0);
         setMistakes((prev) => [
           ...prev,
           {
             question: currentQuestion.question,
             chosen: option,
             answer: currentQuestion.answer,
+            tip: currentQuestion.tip,
           },
         ]);
       }
@@ -260,15 +279,32 @@ const QuizEngine = ({
         )}
 
         {activeTab === "learning" && hasLearningMode ? (
-          <RangeExplorer
-            idPrefix={`${topicId}-learn`}
-            min={rangeConfig.min}
-            max={rangeConfig.max}
-            range={range}
-            onChange={setRange}
-            buildItems={buildLearningItems}
-            colClassName={learningColClassName}
-          />
+          hasRangeLearning ? (
+            <RangeExplorer
+              idPrefix={`${topicId}-learn`}
+              min={rangeConfig.min}
+              max={rangeConfig.max}
+              range={range}
+              onChange={setRange}
+              buildItems={buildLearningItems}
+              colClassName={learningColClassName}
+            />
+          ) : (
+            <div className="row">
+              {learningItems.map((item) => (
+                <div key={item.key} className={learningColClassName}>
+                  <div className="card quiz-card h-100">
+                    <div className="card-body text-center">
+                      <h5 className="card-title">{item.title}</h5>
+                      {item.subtitle && (
+                        <p className="card-text mb-0">{item.subtitle}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
         ) : (
           <div className="text-center">
             {!isQuizActive && !isQuizEnded ? (
@@ -306,9 +342,34 @@ const QuizEngine = ({
                     </div>
                   )
                 )}
+
+                {allowQuestionCountSelect && (
+                  <div className="mb-3">
+                    <span className="form-label quiz-label d-block">
+                      Questions:
+                    </span>
+                    <div className="d-flex justify-content-center gap-2">
+                      {QUESTION_COUNT_OPTIONS.map((count) => (
+                        <button
+                          key={count}
+                          type="button"
+                          className={`btn quiz-btn ${
+                            selectedCount === count
+                              ? "btn-primary"
+                              : "quiz-btn-outline"
+                          }`}
+                          onClick={() => setSelectedCount(count)}
+                        >
+                          {count}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <button
                   type="button"
-                  className="btn btn-success quiz-btn d-inline-flex align-items-center gap-2"
+                  className="btn btn-success quiz-btn d-inline-flex align-items-center gap-2 mt-2"
                   onClick={startQuiz}
                 >
                   <Play size={18} /> Start Quiz
@@ -318,8 +379,11 @@ const QuizEngine = ({
               <div>
                 <div className="quiz-meta-row mb-3">
                   <span>
-                    Question {currentQuestionIndex + 1} of {questions.length}
+                    Q {currentQuestionIndex + 1} / {questions.length}
                   </span>
+                  {streak >= 2 && (
+                    <span className="quiz-streak-pill">🔥 {streak}</span>
+                  )}
                   <span>⏱️ {elapsedSeconds}s</span>
                 </div>
                 <div className="mb-4 quiz-question">{currentQuestion?.question}</div>
@@ -352,7 +416,7 @@ const QuizEngine = ({
                     onClick={resetSetup}
                   >
                     <RotateCcw size={18} />{" "}
-                    {useRangeForQuiz ? "Change Range" : "Change Difficulty"}
+                    {useRangeForQuiz ? "Change Range" : "Change Settings"}
                   </button>
                 </div>
               </div>
@@ -363,6 +427,9 @@ const QuizEngine = ({
                 <div className="mt-2 quiz-score">
                   ✅ Correct: {score.correct} | ❌ Incorrect: {score.incorrect} | 🎯 Accuracy: {accuracy}%
                 </div>
+                {bestStreak >= 2 && (
+                  <div className="mt-2 quiz-score">🔥 Best Streak: {bestStreak}</div>
+                )}
                 {mistakes.length > 0 && (
                   <div className="quiz-mistakes mt-4 mx-auto">
                     <h4 className="mb-3">Review Mistakes</h4>
@@ -373,6 +440,9 @@ const QuizEngine = ({
                           Your answer: <span className="text-danger">{item.chosen}</span> ·
                           Correct: <span className="text-success">{item.answer}</span>
                         </div>
+                        {item.tip && (
+                          <div className="quiz-mistake-tip">💡 {item.tip}</div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -391,7 +461,7 @@ const QuizEngine = ({
                     onClick={resetSetup}
                   >
                     <RotateCcw size={18} />{" "}
-                    {useRangeForQuiz ? "Change Range" : "Change Difficulty"}
+                    {useRangeForQuiz ? "Change Range" : "Change Settings"}
                   </button>
                 </div>
               </div>

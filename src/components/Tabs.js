@@ -1,13 +1,34 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import './Tabs.css';
 
+const toSlug = (label) =>
+  label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+
 const Tabs = ({ children }) => {
   const panels = React.Children.toArray(children);
-  const [activeTab, setActiveTab] = useState(panels[0]?.props?.label || '');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const defaultLabel = panels[0]?.props?.label || '';
+  const requestedTab = searchParams.get('tab');
+
+  const matchedPanel = panels.find(
+    (panel) => toSlug(panel.props.label) === requestedTab
+  );
+  const activeTab = matchedPanel ? matchedPanel.props.label : defaultLabel;
 
   const handleClick = (label) => {
-    setActiveTab(label);
+    const slug = toSlug(label);
+    if (label === defaultLabel) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('tab');
+      setSearchParams(next, { replace: true });
+    } else {
+      setSearchParams({ tab: slug }, { replace: true });
+    }
   };
 
   return (

@@ -90,6 +90,35 @@ export const getTopicStats = (topicId) => {
   };
 };
 
+const toDayKey = (dateInput) => {
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return null;
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+export const computeDayStreak = (attempts) => {
+  const days = new Set(attempts.map((a) => toDayKey(a.createdAt)).filter(Boolean));
+  if (days.size === 0) return 0;
+
+  const cursor = new Date();
+  let todayKey = toDayKey(cursor);
+  if (!days.has(todayKey)) {
+    cursor.setDate(cursor.getDate() - 1);
+    todayKey = toDayKey(cursor);
+    if (!days.has(todayKey)) return 0;
+  }
+
+  let streak = 0;
+  while (days.has(toDayKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+};
+
 export const getOverallStats = () => {
   const attempts = safeReadAttempts();
   const totalCorrect = attempts.reduce((sum, a) => sum + a.correct, 0);
@@ -115,6 +144,7 @@ export const getOverallStats = () => {
     totalAttempts: attempts.length,
     totalCorrect,
     totalIncorrect,
+    dayStreak: computeDayStreak(attempts),
     accuracy: totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0,
     recentAttempts: attempts.slice(0, 5),
     topics: Array.from(byTopic.values()).map((entry) => {
