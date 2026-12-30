@@ -33,7 +33,7 @@ describe("ShareScoreModal", () => {
     expect(text).toContain("18/20 (90%)");
     expect(text).toContain("2.4s/Q");
     expect(text).toContain("Daily Sprint (2026-12-30)");
-    expect(text).toContain("QuickQuant — Solve Fast. Score Big!");
+    expect(text).toContain("QuickQuant. Solve Fast. Score Big.");
   });
 
   test("renders exactly Share, Download, and Challenge Friends actions", () => {
@@ -68,7 +68,7 @@ describe("ShareScoreModal", () => {
     expect(screen.queryByRole("button", { name: /^Copy$/i })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Show Rank & XP/i)).toBeChecked();
 
-    fireEvent.click(screen.getByRole("button", { name: "Indigo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ledger" }));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });

@@ -147,13 +147,12 @@ const Auth = ({ onAuthSuccess }) => {
           <div className="auth-xp-banner tabular-nums">
             <Sparkles size={15} />
             <span>
-              Rescue your <strong>+{unclaimedXp} XP</strong> — sign in or sign up
-              and your recent runs sync automatically!
+              Sign in to save <strong>+{unclaimedXp} XP</strong>. Your recent runs sync automatically.
             </span>
           </div>
         ) : (
           <p className="auth-perk-line">
-            Free forever · Unlock XP, Ranks, Daily Quests, Medals & Cloud Sync
+            Free account to save XP, quests, streaks, and rankings.
           </p>
         )}
 

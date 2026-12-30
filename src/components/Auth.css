@@ -10,14 +10,12 @@
 .auth-box {
   background: var(--surface-color);
   color: var(--text-color);
-  padding: 32px 28px;
+  padding: 28px 26px;
   border: var(--border-width) solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-md);
   text-align: center;
   width: 100%;
-  max-width: 440px;
-  animation: authFadeIn 0.3s ease-out;
+  max-width: 430px;
 }
 
 .auth-box h2 {
@@ -152,7 +150,7 @@
 
 .auth-button {
   background-color: var(--primary-color);
-  color: #ffffff;
+  color: var(--primary-ink);
   padding: 11px 16px;
   width: 100%;
   border: var(--border-width) solid var(--border-color);
@@ -162,10 +160,6 @@
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition: transform 0.14s ease, box-shadow 0.14s ease;
-}
-
-.dark-mode .auth-button {
-  color: #0f172a;
 }
 
 .auth-button:hover:not(:disabled) {
@@ -260,17 +254,6 @@
   font-size: 0.86rem;
   font-weight: 600;
   margin-bottom: 14px;
-}
-
-@keyframes authFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 @media screen and (max-width: 480px) {

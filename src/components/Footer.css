@@ -104,7 +104,7 @@
   flex-wrap: wrap;
   gap: 10px;
   padding-top: 14px;
-  border-top: 1.5px dashed var(--border-color);
+  border-top: 1px solid var(--border-subtle);
   font-size: 0.8rem;
   color: var(--muted-text-color);
 }

@@ -4,65 +4,65 @@ export const SCORE_CARD_THEMES = {
   paper: {
     id: "paper",
     label: "Paper",
-    bg: "#f6f7fb",
-    bgAccent: "#e0e7ff",
+    bg: "#f5f3ee",
+    bgAccent: "#e2ddd2",
     cardBg: "#ffffff",
-    tileBg: "#f1f3f9",
-    ink: "#111827",
-    muted: "#5b6476",
-    border: "#1f2430",
-    shadow: "#111827",
-    primary: "#3730a3",
-    primarySoft: "#e0e7ff",
-    accent: "#ea580c",
-    accentSoft: "#ffedd5",
-    success: "#059669",
-    successSoft: "#d1fae5",
-    danger: "#dc2626",
-    dangerSoft: "#fee2e2",
-    ringTrack: "#e2e8f0",
+    tileBg: "#f5f3ee",
+    ink: "#141413",
+    muted: "#57534e",
+    border: "#141413",
+    shadow: "#141413",
+    primary: "#0f6b4e",
+    primarySoft: "#e6f2ed",
+    accent: "#d94e1f",
+    accentSoft: "#fbece6",
+    success: "#0f6b4e",
+    successSoft: "#e6f2ed",
+    danger: "#b91c1c",
+    dangerSoft: "#fce8e8",
+    ringTrack: "#e2ddd2",
   },
-  indigo: {
-    id: "indigo",
-    label: "Indigo",
-    bg: "#312e81",
-    bgAccent: "#4338ca",
-    cardBg: "#ffffff",
-    tileBg: "#eef2ff",
-    ink: "#111827",
-    muted: "#4f46e5",
-    border: "#111827",
-    shadow: "#0f172a",
-    primary: "#3730a3",
-    primarySoft: "#e0e7ff",
-    accent: "#ea580c",
-    accentSoft: "#ffedd5",
-    success: "#059669",
-    successSoft: "#d1fae5",
-    danger: "#dc2626",
-    dangerSoft: "#fee2e2",
-    ringTrack: "#e0e7ff",
+  ledger: {
+    id: "ledger",
+    label: "Ledger",
+    bg: "#0f6b4e",
+    bgAccent: "#0c563f",
+    cardBg: "#f5f3ee",
+    tileBg: "#ffffff",
+    ink: "#141413",
+    muted: "#44403c",
+    border: "#141413",
+    shadow: "#083728",
+    primary: "#0f6b4e",
+    primarySoft: "#d9ede5",
+    accent: "#d94e1f",
+    accentSoft: "#fbece6",
+    success: "#0f6b4e",
+    successSoft: "#d9ede5",
+    danger: "#b91c1c",
+    dangerSoft: "#fce8e8",
+    ringTrack: "#d6d1c6",
   },
-  slate: {
-    id: "slate",
-    label: "Slate",
-    bg: "#0f172a",
-    bgAccent: "#1e293b",
-    cardBg: "#1e293b",
-    tileBg: "#0f172a",
-    ink: "#f1f5f9",
-    muted: "#94a3b8",
-    border: "#475569",
-    shadow: "#020617",
-    primary: "#818cf8",
-    primarySoft: "rgba(129, 140, 248, 0.2)",
-    accent: "#fb923c",
-    accentSoft: "rgba(251, 146, 60, 0.2)",
+  chalk: {
+    id: "chalk",
+    label: "Chalk",
+    bg: "#111211",
+    bgAccent: "#232623",
+    cardBg: "#1a1c1a",
+    tileBg: "#111211",
+    ink: "#f3f1ea",
+    muted: "#a8a49b",
+    border: "#464b46",
+    shadow: "#000000",
+    primary: "#34d399",
+    primarySoft: "rgba(52, 211, 153, 0.16)",
+    accent: "#fb7a4a",
+    accentSoft: "rgba(251, 122, 74, 0.16)",
     success: "#34d399",
-    successSoft: "rgba(52, 211, 153, 0.2)",
+    successSoft: "rgba(52, 211, 153, 0.16)",
     danger: "#f87171",
-    dangerSoft: "rgba(248, 113, 113, 0.2)",
-    ringTrack: "#334155",
+    dangerSoft: "rgba(248, 113, 113, 0.16)",
+    ringTrack: "#2e322e",
   },
 };
 
@@ -123,7 +123,7 @@ export const buildShareText = ({
 }) => {
   const label = isDaily ? `Daily Sprint (${dailyDate})` : title;
   const pacePart = pace ? ` at ${pace}s/Q` : "";
-  return `I scored ${correct}/${total} (${accuracy}%)${pacePart} on ${label} on QuickQuant — Solve Fast. Score Big! Can you beat my score? https://arvindthetech.github.io/quickquant/`;
+  return `I scored ${correct}/${total} (${accuracy}%)${pacePart} on ${label} on QuickQuant. Solve Fast. Score Big. Can you beat my score? https://arvindthetech.github.io/quickquant/`;
 };
 
 /**
@@ -160,7 +160,8 @@ export const renderScoreCard = async (
   canvas.width = size;
   canvas.height = size;
 
-  const font = "'Poppins', -apple-system, BlinkMacSystemFont, sans-serif";
+  const font = "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif";
+  const monoFont = "'JetBrains Mono', ui-monospace, Menlo, monospace";
 
   // Background + subtle dot pattern for crisp graphic texture
   ctx.fillStyle = t.bg;
@@ -170,7 +171,7 @@ export const renderScoreCard = async (
   for (let gx = 36; gx < size; gx += 48) {
     for (let gy = 36; gy < size; gy += 48) {
       ctx.beginPath();
-      ctx.arc(gx, gy, 4, 0, Math.PI * 2);
+      ctx.arc(gx, gy, 3, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -181,7 +182,7 @@ export const renderScoreCard = async (
   const cardY = pad;
   const cardW = size - pad * 2;
   const cardH = size - pad * 2;
-  drawShadowedBox(ctx, cardX, cardY, cardW, cardH, 36, 12, t.cardBg, t.border, t.shadow);
+  drawShadowedBox(ctx, cardX, cardY, cardW, cardH, 18, 10, t.cardBg, t.border, t.shadow);
 
   // Header: Logo + QuickQuant + Tagline
   const logoImg = await loadLogoImage();
@@ -190,16 +191,16 @@ export const renderScoreCard = async (
   const logoBox = 86;
 
   ctx.fillStyle = t.primarySoft;
-  drawRoundedRect(ctx, logoX, logoY, logoBox, logoBox, 20);
+  drawRoundedRect(ctx, logoX, logoY, logoBox, logoBox, 12);
   ctx.fill();
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 3;
   ctx.strokeStyle = t.border;
-  drawRoundedRect(ctx, logoX, logoY, logoBox, logoBox, 20);
+  drawRoundedRect(ctx, logoX, logoY, logoBox, logoBox, 12);
   ctx.stroke();
 
   if (logoImg) {
     ctx.save();
-    drawRoundedRect(ctx, logoX + 8, logoY + 8, logoBox - 16, logoBox - 16, 14);
+    drawRoundedRect(ctx, logoX + 8, logoY + 8, logoBox - 16, logoBox - 16, 8);
     ctx.clip();
     ctx.drawImage(logoImg, logoX + 8, logoY + 8, logoBox - 16, logoBox - 16);
     ctx.restore();
@@ -221,19 +222,19 @@ export const renderScoreCard = async (
   ctx.font = `600 22px ${font}`;
   ctx.fillText("Solve Fast. Score Big.", logoX + logoBox + 22, logoY + 52);
 
-  // Top-right Mode Pill
+  // Top-right Mode Tag (sharp editorial rectangle)
   const badgeText = isDaily ? "DAILY SPRINT" : subtitle || "QUIZ RUN";
-  ctx.font = `800 18px ${font}`;
-  const pillW = Math.min(280, ctx.measureText(badgeText.toUpperCase()).width + 40);
+  ctx.font = `700 17px ${monoFont}`;
+  const pillW = Math.min(280, ctx.measureText(badgeText.toUpperCase()).width + 36);
   const pillX = cardX + cardW - 52 - pillW;
-  const pillY = logoY + 18;
+  const pillY = logoY + 20;
   drawShadowedBox(
     ctx,
     pillX,
     pillY,
     pillW,
-    48,
-    24,
+    46,
+    8,
     4,
     isDaily ? t.accentSoft : t.primarySoft,
     t.border,
@@ -242,24 +243,22 @@ export const renderScoreCard = async (
   ctx.fillStyle = isDaily ? t.accent : t.primary;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(badgeText.toUpperCase(), pillX + pillW / 2, pillY + 25);
+  ctx.fillText(badgeText.toUpperCase(), pillX + pillW / 2, pillY + 24);
 
-  // Divider
+  // Solid editorial divider
   ctx.strokeStyle = t.border;
-  ctx.lineWidth = 2.5;
-  ctx.setLineDash([10, 8]);
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(cardX + 52, cardY + 172);
   ctx.lineTo(cardX + cardW - 52, cardY + 172);
   ctx.stroke();
-  ctx.setLineDash([]);
 
   // Topic Title
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillStyle = t.ink;
   ctx.font = `800 44px ${font}`;
-  const displayTitle = title.length > 26 ? `${title.slice(0, 25)}…` : title;
+  const displayTitle = title.length > 26 ? `${title.slice(0, 25)}...` : title;
   ctx.fillText(displayTitle, size / 2, cardY + 206);
 
   if (playerName) {
@@ -299,16 +298,16 @@ export const renderScoreCard = async (
   ctx.stroke();
 
   ctx.fillStyle = ringColor;
-  ctx.font = `900 72px ${font}`;
+  ctx.font = `800 68px ${monoFont}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(`${accuracy}%`, ringCx, ringCy - 10);
 
   ctx.fillStyle = t.muted;
-  ctx.font = `800 18px ${font}`;
+  ctx.font = `700 17px ${monoFont}`;
   ctx.fillText("ACCURACY", ringCx, ringCy + 42);
 
-  // Stamp Pill
+  // Stamp Tag
   const stamp = pickStamp({ accuracy, isNewPb, correct });
   const stampBg =
     stamp.tone === "success"
@@ -322,12 +321,12 @@ export const renderScoreCard = async (
       : stamp.tone === "accent"
       ? t.accent
       : t.primary;
-  ctx.font = `800 20px ${font}`;
+  ctx.font = `700 19px ${monoFont}`;
   const stampW = ctx.measureText(stamp.text).width + 44;
-  drawRoundedRect(ctx, size / 2 - stampW / 2, cardY + 586, stampW, 46, 23);
+  drawRoundedRect(ctx, size / 2 - stampW / 2, cardY + 586, stampW, 46, 8);
   ctx.fillStyle = stampBg;
   ctx.fill();
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.strokeStyle = t.border;
   ctx.stroke();
   ctx.fillStyle = stampFg;
@@ -342,23 +341,23 @@ export const renderScoreCard = async (
   const tileH = 128;
   const tiles = [
     { label: "SCORE", value: `${correct}/${total || correct + incorrect}`, color: t.success },
-    { label: "PACE", value: pace ? `${pace}s/Q` : "—", color: t.primary },
-    { label: "STREAK", value: `🔥 ${bestStreak}`, color: t.accent },
+    { label: "PACE", value: pace ? `${pace}s/Q` : "-", color: t.primary },
+    { label: "STREAK", value: `${bestStreak}`, color: t.accent },
     { label: "TIME", value: `${elapsedSeconds}s`, color: t.ink },
   ];
 
   tiles.forEach((tile, idx) => {
     const tx = cardX + gridPad + idx * (tileW + gridGap);
-    drawShadowedBox(ctx, tx, gridY, tileW, tileH, 20, 5, t.tileBg, t.border, t.shadow);
+    drawShadowedBox(ctx, tx, gridY, tileW, tileH, 10, 4, t.tileBg, t.border, t.shadow);
 
     ctx.fillStyle = tile.color;
-    ctx.font = `800 36px ${font}`;
+    ctx.font = `800 34px ${monoFont}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(tile.value, tx + tileW / 2, gridY + 52);
 
     ctx.fillStyle = t.muted;
-    ctx.font = `700 17px ${font}`;
+    ctx.font = `700 15px ${monoFont}`;
     ctx.fillText(tile.label, tx + tileW / 2, gridY + 96);
   });
 
@@ -367,13 +366,13 @@ export const renderScoreCard = async (
   if (showRankXp && (rankLabel || xpEarned > 0)) {
     const rankStr = [rankLabel, xpEarned > 0 ? `+${xpEarned} XP` : ""]
       .filter(Boolean)
-      .join(" · ");
-    ctx.font = `800 22px ${font}`;
+      .join(" | ");
+    ctx.font = `700 20px ${monoFont}`;
     const rw = ctx.measureText(rankStr).width + 44;
-    drawRoundedRect(ctx, cardX + 52, footerY, rw, 52, 26);
+    drawRoundedRect(ctx, cardX + 52, footerY, rw, 52, 8);
     ctx.fillStyle = t.primarySoft;
     ctx.fill();
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.strokeStyle = t.border;
     ctx.stroke();
     ctx.fillStyle = t.primary;
@@ -383,16 +382,16 @@ export const renderScoreCard = async (
 
     ctx.textAlign = "right";
     ctx.fillStyle = t.muted;
-    ctx.font = `700 21px ${font}`;
+    ctx.font = `600 19px ${monoFont}`;
     ctx.fillText("arvindthetech.github.io/quickquant", cardX + cardW - 52, footerY + 27);
   } else {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = t.ink;
     ctx.font = `700 23px ${font}`;
-    ctx.fillText("Can you beat this score? Try it free 👇", size / 2, footerY + 12);
+    ctx.fillText("Can you beat this score? Try it free.", size / 2, footerY + 12);
     ctx.fillStyle = t.primary;
-    ctx.font = `700 21px ${font}`;
+    ctx.font = `600 20px ${monoFont}`;
     ctx.fillText("arvindthetech.github.io/quickquant", size / 2, footerY + 46);
   }
 };

@@ -2,7 +2,14 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
-const Card = ({ title, link, icon, stats = null, mastery = null, darkMode }) => {
+const Card = ({
+  title,
+  link,
+  specimen = "1+1",
+  stats = null,
+  mastery = null,
+  darkMode,
+}) => {
   const barClass =
     stats && stats.accuracy >= 80
       ? ""
@@ -19,8 +26,8 @@ const Card = ({ title, link, icon, stats = null, mastery = null, darkMode }) => 
       >
         <div className="card-body">
           <div className="card-top-row">
-            <span className="card-icon-wrap" aria-hidden="true">
-              <span className="material-icons">{icon}</span>
+            <span className="card-specimen" aria-hidden="true">
+              {specimen}
             </span>
             <div className="card-top-right">
               {mastery && (
@@ -31,7 +38,7 @@ const Card = ({ title, link, icon, stats = null, mastery = null, darkMode }) => 
                   {mastery.shortLabel}
                 </span>
               )}
-              <ArrowRight size={18} className="card-arrow" aria-hidden="true" />
+              <ArrowRight size={16} className="card-arrow" aria-hidden="true" />
             </div>
           </div>
 
@@ -40,8 +47,10 @@ const Card = ({ title, link, icon, stats = null, mastery = null, darkMode }) => 
           {stats ? (
             <div className="card-progress-meta">
               <div className="card-progress-label tabular-nums">
-                <span>{stats.accuracy}% accuracy</span>
-                <span>{stats.attempts} {stats.attempts === 1 ? "run" : "runs"}</span>
+                <span>{stats.accuracy}%</span>
+                <span>
+                  {stats.attempts} {stats.attempts === 1 ? "run" : "runs"}
+                </span>
               </div>
               <div className="card-progress-track">
                 <div
@@ -51,7 +60,7 @@ const Card = ({ title, link, icon, stats = null, mastery = null, darkMode }) => 
               </div>
             </div>
           ) : (
-            <span className="card-cta-hint">Start drill →</span>
+            <span className="card-cta-hint">Practice</span>
           )}
         </div>
       </Link>

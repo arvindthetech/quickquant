@@ -1,6 +1,6 @@
-/* Leaderboard.css - Soft Neo-Brutalist Rankings */
+/* Leaderboard.css - Crisp Ledger Table Rankings */
 .leaderboard-page {
-  max-width: 760px;
+  max-width: 740px;
   margin: 0 auto;
   text-align: left;
 }
@@ -15,20 +15,22 @@
 }
 
 .leaderboard-title {
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 700;
   color: var(--text-color);
 }
 
 .leaderboard-subtitle {
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--muted-text-color);
 }
 
 .leaderboard-refresh-btn {
-  padding: 7px 14px;
-  font-size: 0.84rem;
+  padding: 6px 12px;
+  font-size: 0.82rem;
 }
 
 .spin-icon {
@@ -50,26 +52,24 @@
   text-align: center;
   background-color: var(--surface-color);
   border: var(--border-width) solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-md);
 }
 
 .leaderboard-gate-icon {
-  width: 60px;
-  height: 60px;
+  width: 52px;
+  height: 52px;
   margin: 0 auto 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   border: var(--border-width) solid var(--border-color);
-  background-color: var(--primary-soft);
-  color: var(--primary-color);
-  box-shadow: var(--shadow-sm);
+  background-color: var(--surface-muted);
+  color: var(--text-color);
 }
 
 .leaderboard-gate-copy {
-  max-width: 480px;
+  max-width: 460px;
   margin: 0 auto 16px;
   font-size: 0.94rem;
   color: var(--muted-text-color);
@@ -83,18 +83,17 @@
   gap: 8px;
 }
 
-/* Your Rank Card */
+/* Your Rank Strip */
 .leaderboard-my-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px;
+  padding: 13px 16px;
   margin-bottom: 14px;
   background-color: var(--primary-soft);
   border: var(--border-width) solid var(--primary-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-sm);
 }
 
 .leaderboard-my-left {
@@ -104,8 +103,9 @@
 }
 
 .leaderboard-my-rank {
-  font-size: 1.25rem;
-  font-weight: 900;
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 800;
   color: var(--primary-color);
   min-width: 38px;
 }
@@ -115,15 +115,18 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: 1px;
   flex-shrink: 0;
 }
 
-/* Ranked List */
+/* Clean Ledger Rows (no shadow soup on static rows) */
 .leaderboard-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-color);
+  overflow: hidden;
 }
 
 .leaderboard-row {
@@ -132,39 +135,15 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background-color: var(--surface-color);
-  border: var(--border-width) solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.leaderboard-row.top-1 {
-  background-color: #fef9c3;
-}
-
-.leaderboard-row.top-2 {
-  background-color: #f1f5f9;
-}
-
-.leaderboard-row.top-3 {
-  background-color: #ffedd5;
-}
-
-.dark-mode .leaderboard-row.top-1 {
-  background-color: rgba(234, 179, 8, 0.16);
-}
-
-.dark-mode .leaderboard-row.top-2 {
-  background-color: rgba(148, 163, 184, 0.16);
-}
-
-.dark-mode .leaderboard-row.top-3 {
-  background-color: rgba(251, 146, 60, 0.16);
+.leaderboard-row:last-child {
+  border-bottom: none;
 }
 
 .leaderboard-row.is-me {
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 2px var(--primary-soft), var(--shadow-sm);
+  background-color: var(--primary-soft);
 }
 
 .leaderboard-row-left {
@@ -175,17 +154,43 @@
 }
 
 .leaderboard-rank {
-  min-width: 34px;
-  text-align: center;
-  font-size: 1.05rem;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
   font-weight: 800;
+  border-radius: var(--radius-xs);
   color: var(--muted-text-color);
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.leaderboard-row.top-1 .leaderboard-rank {
+  background-color: var(--highlight-bg);
+  color: var(--highlight-ink);
+  border-color: #141413;
+}
+
+.leaderboard-row.top-2 .leaderboard-rank {
+  background-color: #d4d4d8;
+  color: #141413;
+  border-color: #141413;
+}
+
+.leaderboard-row.top-3 .leaderboard-rank {
+  background-color: #d6b892;
+  color: #141413;
+  border-color: #141413;
 }
 
 .leaderboard-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-xs);
   border: 1.5px solid var(--border-color);
   object-fit: cover;
   flex-shrink: 0;
@@ -199,37 +204,41 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.leaderboard-you-tag {
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--primary-color);
+  color: var(--primary-color);
+}
+
+.leaderboard-exam {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted-text-color);
+}
+
+.leaderboard-primary-val {
+  font-family: var(--font-mono);
   font-size: 0.96rem;
   font-weight: 800;
   color: var(--text-color);
 }
 
-.leaderboard-you-tag {
-  padding: 1px 7px;
-  font-size: 0.66rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border-color);
-  background-color: var(--primary-soft);
-  color: var(--primary-color);
-}
-
-.leaderboard-exam {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--muted-text-color);
-}
-
-.leaderboard-primary-val {
-  font-size: 1rem;
-  font-weight: 800;
-  color: var(--text-color);
-}
-
 .leaderboard-meta {
-  font-size: 0.74rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--muted-text-color);
 }
 
@@ -241,7 +250,7 @@
   padding: 12px 16px;
   margin-bottom: 14px;
   border: 1.5px solid var(--danger-color);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background-color: var(--danger-soft);
   color: var(--danger-color);
   font-weight: 600;
@@ -251,8 +260,8 @@
 .leaderboard-empty {
   padding: 36px 20px;
   text-align: center;
-  border: 1.5px dashed var(--border-color);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   background-color: var(--surface-muted);
 }
 
@@ -265,10 +274,5 @@
   .leaderboard-avatar {
     width: 34px;
     height: 34px;
-  }
-
-  .leaderboard-rank {
-    min-width: 28px;
-    font-size: 0.95rem;
   }
 }

@@ -1,6 +1,21 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Edit3, LogOut, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  Compass,
+  Edit3,
+  Flame,
+  Hash,
+  LogOut,
+  Medal,
+  Play,
+  Snowflake,
+  Target,
+  Trash2,
+  Trophy,
+  Zap,
+} from "lucide-react";
 import { toast } from "react-toastify";
 import apiClient from "../api/client";
 import { ALL_TOPICS } from "../data/topics";
@@ -22,6 +37,17 @@ import { getGamificationSummary } from "../utils/gamification";
 import "./Profile.css";
 
 const LIVE_TOPICS = ALL_TOPICS.filter((t) => t.status === "live");
+
+const BADGE_ICONS = {
+  "first-drill": Play,
+  flawless: Target,
+  century: Hash,
+  "streak-3": Flame,
+  "streak-7": Trophy,
+  "speed-demon": Zap,
+  "all-rounder": Compass,
+  dedicated: Medal,
+};
 
 const getLast7Days = (attempts = [], frozenDays = []) => {
   const activeSet = new Set(
@@ -419,7 +445,9 @@ const Profile = ({
             <div className="profile-stat-label">Accuracy</div>
           </div>
           <div className="profile-stat-box">
-            <div className="profile-stat-value accent">🔥 {displayStreak}d</div>
+            <div className="profile-stat-value accent">
+              <Flame size={18} /> {displayStreak}d
+            </div>
             <div className="profile-stat-label">Streak</div>
           </div>
         </div>
@@ -429,11 +457,12 @@ const Profile = ({
           <div>
             <div className="activity-strip-label">Last 7 Days</div>
             <div className="activity-freeze-meta tabular-nums">
+              <Snowflake size={13} />
               {streakDetails.freezesAvailable > 0
-                ? `❄️ ${streakDetails.freezesAvailable} freeze ready`
+                ? `${streakDetails.freezesAvailable} freeze ready`
                 : streakDetails.freezeActiveNow
-                ? "❄️ Freeze saved your streak"
-                : `❄️ ${streakDetails.activeDaysToNextFreeze}d to next freeze`}
+                ? "Freeze saved your streak"
+                : `${streakDetails.activeDaysToNextFreeze}d to next freeze`}
             </div>
           </div>
           <div className="activity-dots">
@@ -464,18 +493,21 @@ const Profile = ({
             </span>
           </div>
           <div className="profile-badge-grid">
-            {badges.map((badge) => (
-              <div
-                key={badge.id}
-                className={`profile-badge-item ${badge.earned ? "" : "locked"}`}
-                title={badge.desc}
-              >
-                <span className="profile-badge-icon" aria-hidden="true">
-                  {badge.icon}
-                </span>
-                <span className="profile-badge-title">{badge.title}</span>
-              </div>
-            ))}
+            {badges.map((badge) => {
+              const BadgeIcon = BADGE_ICONS[badge.id] || Award;
+              return (
+                <div
+                  key={badge.id}
+                  className={`profile-badge-item ${badge.earned ? "" : "locked"}`}
+                  title={badge.desc}
+                >
+                  <span className="profile-badge-icon" aria-hidden="true">
+                    <BadgeIcon size={15} />
+                  </span>
+                  <span className="profile-badge-title">{badge.title}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-/* ComingSoon / NumberSystem styles - Refined Soft Neo-Brutalism */
+/* ComingSoon / NumberSystem styles - Editorial Workbook */
 .number-system-container {
   display: flex;
   justify-content: center;
@@ -16,7 +16,6 @@
   color: var(--text-color);
   border: var(--border-width) solid var(--border-color);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
 }
 
 .coming-soon-card h2 {

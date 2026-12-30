@@ -1,24 +1,21 @@
 import React, { useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Award, Cloud, Flame, Lock, Sparkles, X } from "lucide-react";
+import { Award, Cloud, Flame, Lock, X, Zap } from "lucide-react";
 import "./SignInPromptModal.css";
 
 const pickXpCopy = (xp) => {
   const options = [
     {
-      emoji: "😅",
-      title: `Ohho! You earned +${xp} XP…`,
-      body: "But it's not saved! It's just floating in space right now. Sign in to rescue it before it disappears.",
+      title: `Ohho! You earned +${xp} XP, unsaved.`,
+      body: "That score is sitting in thin air right now. Sign in free to lock it onto your account.",
     },
     {
-      emoji: "🫣",
-      title: `Whoa! +${xp} XP just went unsaved`,
-      body: "Great calculation speed — don't let those points go to waste. Log in free and lock them in forever.",
+      title: `Whoa, +${xp} XP left behind.`,
+      body: "Nice speed. Create a free account so your next drill actually moves your rank up.",
     },
     {
-      emoji: "⚡",
-      title: `+${xp} XP unlocked (almost!)`,
-      body: "Guest mode can't hold all this brainpower. Sign in or create a free account to claim your XP & Rank.",
+      title: `+${xp} XP waiting to be claimed.`,
+      body: "Guest runs stay on this browser only. Sign in to save XP, quests, and rankings.",
     },
   ];
   return options[xp % options.length];
@@ -32,15 +29,13 @@ const SignInPromptModal = ({ open, onClose, xp = 0, context = "xp" }) => {
     if (xp > 0) return pickXpCopy(xp);
     if (context === "home") {
       return {
-        emoji: "🔒",
-        title: "Unlock XP, Quests & Medals!",
-        body: "Practice stays 100% free as a guest. Sign in to track Ranks, Daily Goal, 3 Daily Quests, Mastery Medals & Badges.",
+        title: "Unlock XP, Quests & Medals",
+        body: "Practice stays free as a guest. Sign in to track ranks, daily goals, streaks, and leaderboard scores.",
       };
     }
     return {
-      emoji: "✨",
-      title: "Save your progress across devices",
-      body: "Create a free account in 10 seconds to unlock XP, Ranks, Daily Quests, Medals & cloud backup.",
+      title: "Save progress across devices",
+      body: "Sign in free to sync drills, streaks, XP, and medals on your phone and laptop.",
     };
   }, [context, xp]);
 
@@ -87,12 +82,12 @@ const SignInPromptModal = ({ open, onClose, xp = 0, context = "xp" }) => {
         </button>
 
         <div className="signin-modal-emoji" aria-hidden="true">
-          {copy.emoji}
+          {xp > 0 ? <Zap size={24} /> : <Lock size={22} />}
         </div>
 
         {xp > 0 && (
           <div className="signin-modal-xp-chip tabular-nums">
-            <Lock size={13} /> +{xp} XP waiting to be saved
+            <Lock size={12} /> +{xp} XP waiting to be saved
           </div>
         )}
 
@@ -103,13 +98,13 @@ const SignInPromptModal = ({ open, onClose, xp = 0, context = "xp" }) => {
 
         <div className="signin-modal-perks">
           <span className="signin-perk">
-            <Award size={13} /> XP & Ranks
+            <Award size={12} /> XP & Ranks
           </span>
           <span className="signin-perk">
-            <Flame size={13} /> Daily Goal & Quests
+            <Flame size={12} /> Daily Quests
           </span>
           <span className="signin-perk">
-            <Cloud size={13} /> Cross-Device Sync
+            <Cloud size={12} /> Sync
           </span>
         </div>
 
@@ -119,7 +114,6 @@ const SignInPromptModal = ({ open, onClose, xp = 0, context = "xp" }) => {
             className="qq-btn qq-btn-accent signin-modal-cta"
             onClick={handleGoAuth}
           >
-            <Sparkles size={16} />
             {xp > 0 ? `Save +${xp} XP · Sign In` : "Sign In / Sign Up Free"}
           </button>
           <button
@@ -132,7 +126,7 @@ const SignInPromptModal = ({ open, onClose, xp = 0, context = "xp" }) => {
         </div>
 
         <p className="signin-modal-note">
-          Your recent guest runs sync automatically once you sign in!
+          Recent guest runs sync automatically after sign-in.
         </p>
       </div>
     </div>

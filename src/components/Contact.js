@@ -56,7 +56,7 @@ const Contact = () => {
           <p>
             Hello, amazing learners! We’re thrilled that you’re using QuickQuant to master your skills.
             Whether you have feedback, questions, or suggestions to improve the app, we’d love to hear from you.
-            Your input helps us make QuickQuant even better for everyone. Feel free to reach out—we’re here to help!
+            Your input helps us make QuickQuant better for everyone. Feel free to reach out. We&apos;re here to help.
           </p>
         </div>
 

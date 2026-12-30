@@ -1,23 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Calendar,
-  Lock,
-  RefreshCw,
-  Sparkles,
-  Trophy,
-  Zap,
-} from "lucide-react";
+import { Calendar, Lock, RefreshCw, Trophy, Zap } from "lucide-react";
 import apiClient from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { resolveAvatarSrc } from "../utils/avatars";
 import "./Leaderboard.css";
-
-const RANK_MEDAL = {
-  1: "🥇",
-  2: "🥈",
-  3: "🥉",
-};
 
 const Leaderboard = () => {
   const { user, authLoading } = useAuth();
@@ -55,29 +42,28 @@ const Leaderboard = () => {
     );
   }
 
-  // Signed-in only gate
   if (!user) {
     return (
       <div className="leaderboard-page">
         <div className="leaderboard-gate-card">
           <div className="leaderboard-gate-icon" aria-hidden="true">
-            <Lock size={26} />
+            <Lock size={24} />
           </div>
           <h2 className="leaderboard-title">Leaderboards Are Members-Only</h2>
           <p className="leaderboard-gate-copy">
-            Sign in free to compete on the <strong>Weekly XP</strong> board
-            (resets Monday) and today&apos;s <strong>Daily Sprint</strong>{" "}
-            ranking. Only your first name, avatar, and target exam are shown.
+            Sign in free to join the <strong>Weekly XP</strong> board (resets
+            Monday) and today&apos;s <strong>Daily Sprint</strong> ranking. Only
+            first name, avatar, and target exam are shown.
           </p>
           <div className="leaderboard-gate-perks">
             <span className="hero-pill">
-              <Trophy size={13} /> Weekly XP Reset
+              <Trophy size={13} /> Weekly reset
             </span>
             <span className="hero-pill">
-              <Calendar size={13} /> Fair 1st-Attempt Daily Board
+              <Calendar size={13} /> First attempt counts
             </span>
             <span className="hero-pill">
-              <Zap size={13} /> Live Rank Tracking
+              <Zap size={13} /> Live ranks
             </span>
           </div>
           <Link
@@ -85,7 +71,7 @@ const Leaderboard = () => {
             state={{ from: "/leaderboard" }}
             className="qq-btn qq-btn-accent mt-3"
           >
-            <Sparkles size={16} /> Sign In / Sign Up Free
+            Sign In / Sign Up Free
           </Link>
         </div>
       </div>
@@ -99,9 +85,9 @@ const Leaderboard = () => {
     <div className="leaderboard-page">
       <div className="leaderboard-header">
         <div>
-          <h2 className="leaderboard-title mb-1">🏆 Leaderboard</h2>
+          <h2 className="leaderboard-title mb-1">Leaderboard</h2>
           <p className="leaderboard-subtitle mb-0">
-            {data?.resetLabel || "Compete fairly with first name & avatar only."}
+            {data?.resetLabel || "First name and avatar only."}
           </p>
         </div>
         <button
@@ -111,7 +97,7 @@ const Leaderboard = () => {
           disabled={loading}
           aria-label="Refresh leaderboard"
         >
-          <RefreshCw size={15} className={loading ? "spin-icon" : ""} /> Refresh
+          <RefreshCw size={14} className={loading ? "spin-icon" : ""} /> Refresh
         </button>
       </div>
 
@@ -124,7 +110,7 @@ const Leaderboard = () => {
             className={`quiz-mode-btn ${tab === "weekly" ? "active" : ""}`}
             onClick={() => setTab("weekly")}
           >
-            <Trophy size={15} /> Weekly XP
+            <Trophy size={14} /> Weekly XP
           </button>
           <button
             type="button"
@@ -133,7 +119,7 @@ const Leaderboard = () => {
             className={`quiz-mode-btn ${tab === "daily" ? "active" : ""}`}
             onClick={() => setTab("daily")}
           >
-            <Calendar size={15} /> Daily Sprint
+            <Calendar size={14} /> Daily Sprint
           </button>
         </div>
       </div>
@@ -148,9 +134,7 @@ const Leaderboard = () => {
               className="leaderboard-avatar"
             />
             <div>
-              <div className="fw-bold">
-                Your Rank {RANK_MEDAL[myRank.rank] || ""}
-              </div>
+              <div className="fw-bold">Your Rank</div>
               <div className="leaderboard-meta">
                 of {data.totalParticipants}{" "}
                 {data.totalParticipants === 1 ? "learner" : "learners"}
@@ -204,8 +188,8 @@ const Leaderboard = () => {
         <div className="leaderboard-empty">
           <p className="mb-3 fw-bold">
             {tab === "weekly"
-              ? "No weekly runs yet — be the first to claim #1!"
-              : "No Daily Sprint runs yet today — set the benchmark!"}
+              ? "No weekly runs yet. Claim #1."
+              : "No Daily Sprint runs yet today."}
           </p>
           <Link
             to={
@@ -215,7 +199,7 @@ const Leaderboard = () => {
             }
             className="qq-btn qq-btn-accent"
           >
-            <Zap size={16} />{" "}
+            <Zap size={15} />{" "}
             {tab === "daily" ? "Play Daily Sprint" : "Start a Sprint"}
           </Link>
         </div>
@@ -231,7 +215,7 @@ const Leaderboard = () => {
             >
               <div className="leaderboard-row-left">
                 <span className="leaderboard-rank tabular-nums">
-                  {RANK_MEDAL[entry.rank] || `#${entry.rank}`}
+                  {entry.rank}
                 </span>
                 <img
                   src={resolveAvatarSrc(entry.avatar)}

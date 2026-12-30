@@ -128,7 +128,7 @@ const Header = ({
             <input
               ref={inputRef}
               type="text"
-              placeholder="Search topics…"
+              placeholder="Search topics"
               className="search-input"
               value={searchQuery}
               onChange={handleInputChange}

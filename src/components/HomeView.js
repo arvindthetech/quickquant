@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Award,
-  Calendar,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -13,7 +12,6 @@ import {
   RotateCcw,
   Snowflake,
   Target,
-  Zap,
 } from "lucide-react";
 import { ALL_TOPICS, TOPIC_CATEGORIES } from "../data/topics";
 import { getAttempts, getOverallStats } from "../utils/progressStore";
@@ -40,7 +38,6 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
   const localStats = useMemo(() => getOverallStats(), [localVersion]);
   const attempts = useMemo(() => getAttempts(), [localVersion]);
 
-  // Prefer cloud summary when signed in on a fresh device (or when cloud has more runs).
   const stats = useMemo(() => {
     if (
       user &&
@@ -90,58 +87,30 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
 
   return (
     <>
-      <section className="home-hero home-hero-stack" aria-label="Quick start">
+      <section className="home-hero" aria-label="Quick start">
         <div className="home-hero-main">
           <div className="home-hero-copy">
-            <div className="home-hero-pills">
-              {stats.dayStreak > 0 ? (
-                <span className="hero-pill streak tabular-nums">
-                  <Flame size={13} /> {stats.dayStreak}-day streak
-                </span>
-              ) : (
-                <span className="hero-pill">
-                  <Zap size={13} /> SSC · Banking · Railways
-                </span>
-              )}
-              {user && (streakFreezes > 0 || freezeActiveNow) && (
-                <span
-                  className="hero-pill freeze tabular-nums"
-                  title={
-                    freezeActiveNow
-                      ? "Streak Freeze saved your streak from yesterday's miss!"
-                      : `${streakFreezes} Streak Freeze ready (auto-saves a 1-day miss)`
-                  }
-                >
-                  <Snowflake size={12} />{" "}
-                  {freezeActiveNow ? "Freeze active" : `${streakFreezes} freeze`}
-                </span>
-              )}
-              {stats.totalAttempts > 0 && (
-                <span className="hero-pill accuracy tabular-nums">
-                  <Target size={13} /> {stats.accuracy}% accuracy · {stats.totalAttempts} runs
-                </span>
-              )}
-            </div>
+            <span className="home-hero-kicker">SSC / Banking / Railways</span>
             <h2 className="home-hero-title">
               {firstName
-                ? `Ready to sharpen your speed, ${firstName}?`
-                : "Build exam calculation speed."}
+                ? `Back to the desk, ${firstName}.`
+                : "Mental math drills for exam speed."}
             </h2>
             <p className="home-hero-desc">
-              Short interactive drills, shortcut tips, and instant feedback designed for fast recall.
+              Pick a topic below, run a timed sprint, or compare against today&apos;s set.
             </p>
           </div>
 
           <div className="home-hero-actions">
-            <Link to="/speed-challenge" className="qq-btn qq-btn-accent">
-              <Play size={16} /> 2-Min Sprint
+            <Link to="/speed-challenge?mode=daily" className="qq-btn qq-btn-accent">
+              <Play size={15} /> Daily Sprint
             </Link>
-            <Link to="/speed-challenge?mode=daily" className="qq-btn qq-btn-ghost">
-              <Calendar size={16} /> Daily Sprint
+            <Link to="/speed-challenge" className="qq-btn qq-btn-ghost">
+              Random 2-Min
             </Link>
             {lastTopic && (
               <Link to={lastTopic.link} className="qq-btn qq-btn-ghost">
-                <RotateCcw size={16} /> {lastTopic.title}
+                <RotateCcw size={14} /> {lastTopic.title}
               </Link>
             )}
           </div>
@@ -149,42 +118,68 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
 
         {user ? (
           <>
-            {/* Compact Daily Goal + Rank + Collapsible Quests Strip (Signed-in only) */}
-            <div className="hero-goal-strip">
-              <span
-                className="hero-rank-pill tabular-nums"
-                title={
-                  rank.next
-                    ? `${rank.xpForNext} XP to ${rank.next.label}`
-                    : "Max rank reached"
-                }
-              >
-                <Award size={14} /> {rank.current.label} · {rank.totalXp} XP
-              </span>
-
-              <div className="daily-goal-wrap tabular-nums">
-                <span className="daily-goal-lbl">
-                  {dailyGoal.reached
-                    ? `Goal hit (${dailyGoal.done}/${dailyGoal.target})`
-                    : `Today ${dailyGoal.done}/${dailyGoal.target} Qs`}
+            <div className="hero-meta-strip">
+              <div className="hero-meta-left tabular-nums">
+                <span
+                  className="hero-meta-stat"
+                  title={
+                    rank.next
+                      ? `${rank.xpForNext} XP to ${rank.next.label}`
+                      : "Max rank reached"
+                  }
+                >
+                  <Award size={14} /> {rank.current.label} · {rank.totalXp} XP
                 </span>
-                <div className="daily-goal-track" aria-hidden="true">
-                  <div
-                    className={`daily-goal-fill ${dailyGoal.reached ? "done" : ""}`}
-                    style={{ width: `${dailyGoal.pct}%` }}
-                  />
-                </div>
+                {stats.dayStreak > 0 && (
+                  <span className="hero-meta-stat">
+                    <Flame size={14} /> {stats.dayStreak}d streak
+                  </span>
+                )}
+                {(streakFreezes > 0 || freezeActiveNow) && (
+                  <span
+                    className="hero-meta-stat freeze"
+                    title={
+                      freezeActiveNow
+                        ? "Streak Freeze protected yesterday"
+                        : `${streakFreezes} Streak Freeze ready`
+                    }
+                  >
+                    <Snowflake size={13} />{" "}
+                    {freezeActiveNow ? "Freeze active" : `${streakFreezes} freeze`}
+                  </span>
+                )}
+                {stats.totalAttempts > 0 && (
+                  <span className="hero-meta-stat">
+                    <Target size={13} /> {stats.accuracy}% ({stats.totalAttempts})
+                  </span>
+                )}
               </div>
 
-              <button
-                type="button"
-                className="quest-toggle-btn tabular-nums"
-                onClick={() => setQuestsOpen((prev) => !prev)}
-                aria-expanded={questsOpen}
-              >
-                Quests {quests.completedCount}/{quests.totalCount}
-                {questsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              </button>
+              <div className="d-flex align-items-center flex-wrap gap-3">
+                <div className="daily-goal-wrap tabular-nums">
+                  <span className="daily-goal-lbl">
+                    {dailyGoal.reached
+                      ? `Goal ${dailyGoal.done}/${dailyGoal.target}`
+                      : `Today ${dailyGoal.done}/${dailyGoal.target}`}
+                  </span>
+                  <div className="daily-goal-track" aria-hidden="true">
+                    <div
+                      className={`daily-goal-fill ${dailyGoal.reached ? "done" : ""}`}
+                      style={{ width: `${dailyGoal.pct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="quest-toggle-btn tabular-nums"
+                  onClick={() => setQuestsOpen((prev) => !prev)}
+                  aria-expanded={questsOpen}
+                >
+                  Quests {quests.completedCount}/{quests.totalCount}
+                  {questsOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                </button>
+              </div>
             </div>
 
             {questsOpen && (
@@ -197,9 +192,9 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
                   >
                     <span className="quest-row-left">
                       {quest.done ? (
-                        <CheckCircle2 size={15} className="quest-check" />
+                        <CheckCircle2 size={14} className="quest-check" />
                       ) : (
-                        <Circle size={15} className="quest-circle" />
+                        <Circle size={14} className="quest-circle" />
                       )}
                       <span>{quest.label}</span>
                     </span>
@@ -212,7 +207,6 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
             )}
           </>
         ) : (
-          /* Single-line soft gate teaser for guests */
           <button
             type="button"
             className="guest-lock-strip"
@@ -220,9 +214,13 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
           >
             <span className="guest-lock-left">
               <Lock size={14} />
-              <span>Unlock XP, Ranks, Daily Goal, 3 Quests & Badges</span>
+              <span>
+                {stats.totalAttempts > 0
+                  ? `${stats.accuracy}% accuracy across ${stats.totalAttempts} local runs. Sign in to save XP, quests, and medals.`
+                  : "Practice free anytime. Sign in to save XP, daily quests, streaks, and badges."}
+              </span>
             </span>
-            <span className="guest-lock-cta">Sign in free →</span>
+            <span className="guest-lock-cta">Sign in</span>
           </button>
         )}
       </section>
@@ -246,7 +244,7 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
                       key={topic.link}
                       title={topic.title}
                       link={topic.link}
-                      icon={topic.icon}
+                      specimen={topic.specimen}
                       stats={statsByTopic[topic.id] || null}
                       mastery={user ? masteryByTopic[topic.id] || null : null}
                       darkMode={darkMode}
@@ -255,7 +253,7 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
                 </div>
               ) : (
                 <div className="empty-live-note">
-                  Live drills for {category.label} are coming soon. Expand the roadmap below to see planned chapters.
+                  Drills for {category.label} are planned. Open the list below to preview chapters.
                 </div>
               )}
 
@@ -268,10 +266,9 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
                     aria-expanded={isOpen}
                   >
                     <span>
-                      Roadmap · {soonTopics.length} upcoming{" "}
-                      {soonTopics.length === 1 ? "topic" : "topics"}
+                      Planned ({soonTopics.length})
                     </span>
-                    {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                   </button>
 
                   {isOpen && (
@@ -282,10 +279,7 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
                           to={topic.link}
                           className="roadmap-chip"
                         >
-                          <span className="material-icons" aria-hidden="true">
-                            {topic.icon}
-                          </span>
-                          <span>{topic.title}</span>
+                          {topic.title}
                         </Link>
                       ))}
                     </div>

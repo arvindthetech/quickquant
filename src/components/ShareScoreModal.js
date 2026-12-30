@@ -47,7 +47,7 @@ const ShareScoreModal = ({ open, onClose, scoreData }) => {
 
   const baseShareText = buildShareText(scoreData);
   const challengeText = scoreData.challengeUrl
-    ? `${baseShareText.replace(HOME_URL, "").replace("Can you beat my score?", "Same questions — think you can beat me?").trim()}\n${scoreData.challengeUrl}`
+    ? `${baseShareText.replace(HOME_URL, "").replace("Can you beat my score?", "Same questions. Think you can beat me?").trim()}\n${scoreData.challengeUrl}`
     : baseShareText;
 
   const fileSlug = (scoreData.title || "score")
@@ -125,7 +125,7 @@ const ShareScoreModal = ({ open, onClose, scoreData }) => {
       if (copiedText && downloaded) {
         setChallengeReady(true);
         toast.success(
-          "Challenge text copied & score card downloaded — send both to your friends!"
+          "Challenge text copied & score card downloaded. Send both to your friends."
         );
       } else if (copiedText) {
         setChallengeReady(true);
@@ -238,7 +238,7 @@ const ShareScoreModal = ({ open, onClose, scoreData }) => {
           >
             {challengeReady ? <Check size={17} /> : <Swords size={17} />}
             {challengeReady
-              ? "Challenge Ready — Send Both!"
+              ? "Challenge Ready: Send Both"
               : "Challenge Friends to Beat You"}
           </button>
         </div>

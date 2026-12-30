@@ -3,13 +3,18 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Calendar,
+  Check,
+  Clock,
   Flag,
   Flame,
+  Lightbulb,
   Lock,
   Play,
   RotateCcw,
   Share2,
+  Swords,
   Target,
+  X,
 } from "lucide-react";
 import {
   generateAdditionQuestions,
@@ -417,16 +422,19 @@ const SpeedChallenge = () => {
       </div>
 
       <h2 className="text-center quiz-heading">
-        {isDaily ? "📅 Daily Seeded Sprint" : "⚡ 2-Minute Speed Challenge"}
+        {isDaily ? "Daily Seeded Sprint" : "2-Minute Speed Challenge"}
       </h2>
 
       {incomingChallenge && !isEnded && (
         <div className="challenge-banner tabular-nums">
-          ⚔️ <strong>{incomingChallenge.senderName}</strong> challenged you: beat{" "}
-          <strong>
-            {incomingChallenge.correct}/{incomingChallenge.total}
-          </strong>{" "}
-          in <strong>{incomingChallenge.elapsedSeconds}s</strong> (same questions!)
+          <Swords size={15} />{" "}
+          <span>
+            <strong>{incomingChallenge.senderName}</strong> challenged you: beat{" "}
+            <strong>
+              {incomingChallenge.correct}/{incomingChallenge.total}
+            </strong>{" "}
+            in <strong>{incomingChallenge.elapsedSeconds}s</strong> (same questions)
+          </span>
         </div>
       )}
 
@@ -470,14 +478,13 @@ const SpeedChallenge = () => {
             {isDaily ? (
               <>
                 Today&apos;s set (<code>{dailyDate}</code>): every student gets the{" "}
-                <strong>exact same questions in the same order</strong>. Compare
-                scores with friends! Press <code>1</code>–<code>4</code> for speed.
+                <strong>same questions in the same order</strong>. Press{" "}
+                <code>1</code>-<code>4</code> for speed.
               </>
             ) : (
               <>
-                Rapid-fire mixed sprint across Addition, Subtraction, Multiplication,
-                Division, Squares, Cubes, Fractions ↔ Percentages, and BODMAS. Press{" "}
-                <code>1</code>–<code>4</code> for maximum speed.
+                Rapid-fire mixed sprint across arithmetic, squares, cubes, fractions,
+                and BODMAS. Press <code>1</code>-<code>4</code> for speed.
               </>
             )}
           </p>
@@ -502,8 +509,13 @@ const SpeedChallenge = () => {
             />
           </div>
           <div className="quiz-meta-row tabular-nums">
-            <span>
-              ✅ {score.correct} · ❌ {score.incorrect}
+            <span className="quiz-score-tally">
+              <span className="quiz-score-ok">
+                <Check size={15} /> {score.correct}
+              </span>
+              <span className="quiz-score-bad">
+                <X size={15} /> {score.incorrect}
+              </span>
             </span>
             {streak >= 2 && (
               <span className="quiz-streak-pill">
@@ -542,7 +554,9 @@ const SpeedChallenge = () => {
               <div className="score-ring-value">{accuracy}%</div>
               <div className="score-ring-label">Accuracy</div>
             </div>
-            <h3 className="quiz-end-heading">⏱ Time's Up!</h3>
+            <h3 className="quiz-end-heading">
+              <Clock size={22} /> Time&apos;s up
+            </h3>
             {runRewards && (
               <div className="quiz-reward-row tabular-nums">
                 {user ? (
@@ -556,7 +570,7 @@ const SpeedChallenge = () => {
                     )}
                     {runRewards.newBadges.map((b) => (
                       <span key={b.id} className="reward-pill badge">
-                        {b.icon} {b.title}
+                        {b.title}
                       </span>
                     ))}
                   </>
@@ -571,7 +585,7 @@ const SpeedChallenge = () => {
                         className="reward-pill guest-locked"
                         onClick={() => setShowSignInModal(true)}
                       >
-                        <Lock size={12} /> Ohho! +{runRewards.xp} XP unsaved · Claim →
+                        <Lock size={12} /> +{runRewards.xp} XP unsaved, save it
                       </button>
                     )}
                   </>
@@ -594,7 +608,9 @@ const SpeedChallenge = () => {
               <div className="quiz-result-stat-lbl">Incorrect</div>
             </div>
             <div className="quiz-result-stat">
-              <div className="quiz-result-stat-val">🔥 {bestStreak}</div>
+              <div className="quiz-result-stat-val">
+                <Flame size={16} /> {bestStreak}
+              </div>
               <div className="quiz-result-stat-lbl">Best Streak</div>
             </div>
           </div>
@@ -611,13 +627,15 @@ const SpeedChallenge = () => {
             if (!vs) return null;
             return (
               <div className={`challenge-vs-card ${vs.outcome} tabular-nums`}>
-                <div className="challenge-vs-title">⚔️ {vs.label}</div>
+                <div className="challenge-vs-title">
+                  <Swords size={15} /> {vs.label}
+                </div>
                 <div className="challenge-vs-grid">
                   <div className="challenge-vs-col">
                     <span className="challenge-vs-score">
                       {score.correct}/{total}
                     </span>
-                    <span>You · {finalElapsed}s</span>
+                    <span>You, {finalElapsed}s</span>
                   </div>
                   <span className="challenge-vs-badge">VS</span>
                   <div className="challenge-vs-col">
@@ -625,7 +643,7 @@ const SpeedChallenge = () => {
                       {incomingChallenge.correct}/{incomingChallenge.total}
                     </span>
                     <span>
-                      {incomingChallenge.senderName} · {incomingChallenge.elapsedSeconds}s
+                      {incomingChallenge.senderName}, {incomingChallenge.elapsedSeconds}s
                     </span>
                   </div>
                 </div>
@@ -663,7 +681,10 @@ const SpeedChallenge = () => {
                     <span className="text-success fw-bold">{item.answer}</span>
                   </div>
                   {item.tip && (
-                    <div className="quiz-mistake-tip">💡 {item.tip}</div>
+                    <div className="quiz-mistake-tip">
+                      <Lightbulb size={14} className="flex-shrink-0 mt-1" />
+                      <span>{item.tip}</span>
+                    </div>
                   )}
                 </div>
               ))}

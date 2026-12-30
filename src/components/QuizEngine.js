@@ -8,15 +8,18 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Clock,
   Flag,
   Flame,
   Layers,
   LayoutGrid,
+  Lightbulb,
   Lock,
   Play,
   RotateCcw,
   Share2,
   Star,
+  Swords,
   Target,
 } from "lucide-react";
 import { normalizeRange } from "../utils/quizHelpers";
@@ -583,11 +586,14 @@ const QuizEngine = ({
 
       {incomingChallenge && !isQuizEnded && (
         <div className="challenge-banner tabular-nums">
-          ⚔️ <strong>{incomingChallenge.senderName}</strong> challenged you: beat{" "}
-          <strong>
-            {incomingChallenge.correct}/{incomingChallenge.total}
-          </strong>{" "}
-          in <strong>{incomingChallenge.elapsedSeconds}s</strong> (same questions!)
+          <Swords size={15} />{" "}
+          <span>
+            <strong>{incomingChallenge.senderName}</strong> challenged you: beat{" "}
+            <strong>
+              {incomingChallenge.correct}/{incomingChallenge.total}
+            </strong>{" "}
+            in <strong>{incomingChallenge.elapsedSeconds}s</strong> (same questions)
+          </span>
         </div>
       )}
 
@@ -643,7 +649,7 @@ const QuizEngine = ({
             <input
               type="search"
               className="learn-filter-input"
-              placeholder="Filter items…"
+              placeholder="Filter items"
               value={learnQuery}
               onChange={(e) => {
                 setLearnQuery(e.target.value);
@@ -902,7 +908,9 @@ const QuizEngine = ({
                     <Flame size={14} /> {streak}
                   </span>
                 )}
-                <span>⏱ {elapsedSeconds}s</span>
+                <span className="quiz-meta-item">
+                  <Clock size={14} /> {elapsedSeconds}s
+                </span>
               </div>
 
               <div className="quiz-question-box">
@@ -928,7 +936,10 @@ const QuizEngine = ({
               {selectedOption !== null &&
                 selectedOption !== currentQuestion?.answer &&
                 currentQuestion?.tip && (
-                  <div className="quiz-inline-tip">💡 {currentQuestion.tip}</div>
+                  <div className="quiz-inline-tip">
+                    <Lightbulb size={15} className="flex-shrink-0 mt-1" />
+                    <span>{currentQuestion.tip}</span>
+                  </div>
                 )}
 
               <div className="d-flex justify-content-center flex-wrap gap-2 mt-4">
@@ -966,10 +977,10 @@ const QuizEngine = ({
                 </div>
                 <h3 className="quiz-end-heading">
                   {accuracy >= 80
-                    ? "Great speed & accuracy!"
+                    ? "Great speed & accuracy"
                     : accuracy >= 50
-                    ? "Solid run — keep pushing!"
-                    : "Warm-up complete — review tips below!"}
+                    ? "Solid run. Keep pushing."
+                    : "Warm-up complete. Review tips below."}
                 </h3>
                 {runRewards && !isRetryRun && (
                   <div className="quiz-reward-row tabular-nums">
@@ -984,7 +995,7 @@ const QuizEngine = ({
                         )}
                         {runRewards.newBadges.map((b) => (
                           <span key={b.id} className="reward-pill badge">
-                            {b.icon} {b.title}
+                            {b.title}
                           </span>
                         ))}
                       </>
@@ -999,7 +1010,7 @@ const QuizEngine = ({
                             className="reward-pill guest-locked"
                             onClick={() => setShowSignInModal(true)}
                           >
-                            <Lock size={12} /> Ohho! +{runRewards.xp} XP unsaved · Claim →
+                            <Lock size={12} /> +{runRewards.xp} XP unsaved, save it
                           </button>
                         )}
                       </>
@@ -1008,7 +1019,7 @@ const QuizEngine = ({
                 )}
                 {isRetryRun && (
                   <span className="hero-pill">
-                    Retry practice — Best Time & run count unchanged
+                    Retry practice (Best Time &amp; run count unchanged)
                   </span>
                 )}
               </div>
@@ -1027,7 +1038,9 @@ const QuizEngine = ({
                   <div className="quiz-result-stat-lbl">Time</div>
                 </div>
                 <div className="quiz-result-stat">
-                  <div className="quiz-result-stat-val">🔥 {bestStreak}</div>
+                  <div className="quiz-result-stat-val">
+                    <Flame size={16} /> {bestStreak}
+                  </div>
                   <div className="quiz-result-stat-lbl">Best Streak</div>
                 </div>
               </div>
@@ -1044,13 +1057,15 @@ const QuizEngine = ({
                 if (!vs) return null;
                 return (
                   <div className={`challenge-vs-card ${vs.outcome} tabular-nums`}>
-                    <div className="challenge-vs-title">⚔️ {vs.label}</div>
+                    <div className="challenge-vs-title">
+                      <Swords size={15} /> {vs.label}
+                    </div>
                     <div className="challenge-vs-grid">
                       <div className="challenge-vs-col">
                         <span className="challenge-vs-score">
                           {score.correct}/{answeredCount}
                         </span>
-                        <span>You · {elapsedSeconds}s</span>
+                        <span>You, {elapsedSeconds}s</span>
                       </div>
                       <span className="challenge-vs-badge">VS</span>
                       <div className="challenge-vs-col">
@@ -1058,7 +1073,7 @@ const QuizEngine = ({
                           {incomingChallenge.correct}/{incomingChallenge.total}
                         </span>
                         <span>
-                          {incomingChallenge.senderName} · {incomingChallenge.elapsedSeconds}s
+                          {incomingChallenge.senderName}, {incomingChallenge.elapsedSeconds}s
                         </span>
                       </div>
                     </div>
@@ -1123,7 +1138,10 @@ const QuizEngine = ({
                             <span className="text-success fw-bold">{item.answer}</span>
                           </div>
                           {item.tip && (
-                            <div className="quiz-mistake-tip">💡 {item.tip}</div>
+                            <div className="quiz-mistake-tip">
+                              <Lightbulb size={14} className="flex-shrink-0 mt-1" />
+                              <span>{item.tip}</span>
+                            </div>
                           )}
                         </div>
                       ))}
