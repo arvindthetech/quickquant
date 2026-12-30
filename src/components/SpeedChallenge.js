@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Flag, Flame, Play, RotateCcw, Target } from "lucide-react";
+import { ArrowLeft, Flag, Flame, Lock, Play, RotateCcw, Target } from "lucide-react";
 import {
   generateAdditionQuestions,
   generateCubeQuestions,
@@ -20,6 +20,8 @@ import {
 } from "../utils/progressStore";
 import { ALL_TOPICS } from "../data/topics";
 import { computeAttemptXp, computeBadges } from "../utils/gamification";
+import { useAuth } from "../context/AuthContext";
+import SignInPromptModal from "./SignInPromptModal";
 import "./QuizPage.css";
 
 const CHALLENGE_SECONDS = 120;
@@ -55,6 +57,7 @@ const pickFreshChallengeQuestion = (recentKeys) => {
 };
 
 const SpeedChallenge = () => {
+  const { user } = useAuth();
   const [isActive, setIsActive] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
   const [timeLeft, setTimeLeft] = useState(CHALLENGE_SECONDS);
@@ -68,6 +71,7 @@ const SpeedChallenge = () => {
   const [stats, setStats] = useState(() => getTopicStats("speed-challenge"));
   const [liveStatus, setLiveStatus] = useState("");
   const [runRewards, setRunRewards] = useState(null);
+  const [showSignInModal, setShowSignInModal] = useState(false);
 
   const scoreRef = useRef({ correct: 0, incorrect: 0 });
   const streakRef = useRef(0);
@@ -75,6 +79,7 @@ const SpeedChallenge = () => {
   const startTimeRef = useRef(null);
   const endTimeRef = useRef(null);
   const advanceTimerRef = useRef(null);
+  const promptTimerRef = useRef(null);
   const finishedRef = useRef(false);
   const recentKeysRef = useRef([]);
 
@@ -82,6 +87,10 @@ const SpeedChallenge = () => {
     if (advanceTimerRef.current) {
       clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
+    }
+    if (promptTimerRef.current) {
+      clearTimeout(promptTimerRef.current);
+      promptTimerRef.current = null;
     }
   }, []);
 
@@ -127,6 +136,7 @@ const SpeedChallenge = () => {
         elapsedSeconds: elapsed,
       });
 
+      const earnedXp = computeAttemptXp(saved);
       const newBadges = computeBadges({
         attempts: getAttempts(),
         overallStats: getOverallStats(),
@@ -134,16 +144,22 @@ const SpeedChallenge = () => {
       }).filter((b) => b.earned && !prevEarned.has(b.id));
 
       setRunRewards({
-        xp: computeAttemptXp(saved),
+        xp: earnedXp,
         isNewPb: finalScore.correct > 0 && finalScore.correct > prevBestCorrect,
         pace: answered > 0 ? (elapsed / answered).toFixed(1) : null,
         newBadges,
       });
 
+      if (!user && earnedXp > 0) {
+        promptTimerRef.current = setTimeout(() => {
+          setShowSignInModal(true);
+        }, 450);
+      }
+
       setStats(getTopicStats("speed-challenge"));
       syncAttemptToBackend(saved);
     }
-  }, [clearAdvanceTimer]);
+  }, [clearAdvanceTimer, user]);
 
   useEffect(() => clearAdvanceTimer, [clearAdvanceTimer]);
 
@@ -181,6 +197,7 @@ const SpeedChallenge = () => {
     setSelectedOption(null);
     setLiveStatus("");
     setRunRewards(null);
+    setShowSignInModal(false);
     setTimeLeft(CHALLENGE_SECONDS);
     setCurrentQuestion(pickFreshChallengeQuestion(recentKeysRef.current));
     setQuestionSeq(1);
@@ -367,18 +384,37 @@ const SpeedChallenge = () => {
             <h3 className="quiz-end-heading">⏱ Time's Up!</h3>
             {runRewards && (
               <div className="quiz-reward-row tabular-nums">
-                <span className="reward-pill">+{runRewards.xp} XP</span>
-                {runRewards.pace && (
-                  <span className="reward-pill pace">{runRewards.pace}s/Q</span>
+                {user ? (
+                  <>
+                    <span className="reward-pill">+{runRewards.xp} XP</span>
+                    {runRewards.pace && (
+                      <span className="reward-pill pace">{runRewards.pace}s/Q</span>
+                    )}
+                    {runRewards.isNewPb && (
+                      <span className="reward-pill pb">NEW PB</span>
+                    )}
+                    {runRewards.newBadges.map((b) => (
+                      <span key={b.id} className="reward-pill badge">
+                        {b.icon} {b.title}
+                      </span>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    {runRewards.pace && (
+                      <span className="reward-pill pace">{runRewards.pace}s/Q</span>
+                    )}
+                    {runRewards.xp > 0 && (
+                      <button
+                        type="button"
+                        className="reward-pill guest-locked"
+                        onClick={() => setShowSignInModal(true)}
+                      >
+                        <Lock size={12} /> Ohho! +{runRewards.xp} XP unsaved · Claim →
+                      </button>
+                    )}
+                  </>
                 )}
-                {runRewards.isNewPb && (
-                  <span className="reward-pill pb">NEW PB</span>
-                )}
-                {runRewards.newBadges.map((b) => (
-                  <span key={b.id} className="reward-pill badge">
-                    {b.icon} {b.title}
-                  </span>
-                ))}
               </div>
             )}
           </div>
@@ -431,6 +467,13 @@ const SpeedChallenge = () => {
           )}
         </div>
       )}
+
+      <SignInPromptModal
+        open={showSignInModal}
+        onClose={() => setShowSignInModal(false)}
+        xp={runRewards?.xp || 0}
+        context="xp"
+      />
     </div>
   );
 };

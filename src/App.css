@@ -605,6 +605,49 @@ h1, h2, h3 {
   color: var(--success-color);
 }
 
+/* Guest Soft-Gate Strip (Home Hero) */
+.guest-lock-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 14px;
+  text-align: left;
+  border: 1.5px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-muted);
+  color: var(--text-color);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.guest-lock-strip:hover {
+  border-color: var(--primary-color);
+  background-color: var(--primary-soft);
+  transform: translateY(-1px);
+}
+
+.guest-lock-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-text-color);
+}
+
+.guest-lock-strip:hover .guest-lock-left {
+  color: var(--text-color);
+}
+
+.guest-lock-cta {
+  font-weight: 800;
+  color: var(--primary-color);
+  white-space: nowrap;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .home-hero {

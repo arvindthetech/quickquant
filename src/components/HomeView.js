@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Circle,
   Flame,
+  Lock,
   Play,
   RotateCcw,
   Target,
@@ -17,12 +18,14 @@ import { getAttempts, getOverallStats } from "../utils/progressStore";
 import { getGamificationSummary } from "../utils/gamification";
 import { Tabs, TabPanel } from "./Tabs";
 import Card from "./Card";
+import SignInPromptModal from "./SignInPromptModal";
 
 const LIVE_TOPICS = ALL_TOPICS.filter((t) => t.status === "live");
 
 const HomeView = ({ user, remoteProgress = null, darkMode }) => {
   const [expandedRoadmaps, setExpandedRoadmaps] = useState({});
   const [questsOpen, setQuestsOpen] = useState(false);
+  const [showSignInModal, setShowSignInModal] = useState(false);
   const [localVersion, setLocalVersion] = useState(0);
 
   useEffect(() => {
@@ -38,6 +41,7 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
   // Prefer cloud summary when signed in on a fresh device (or when cloud has more runs).
   const stats = useMemo(() => {
     if (
+      user &&
       remoteProgress &&
       remoteProgress.totalAttempts >= localStats.totalAttempts &&
       remoteProgress.totalAttempts > 0
@@ -45,7 +49,7 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
       return remoteProgress;
     }
     return localStats;
-  }, [localStats, remoteProgress]);
+  }, [localStats, remoteProgress, user]);
 
   const gamification = useMemo(
     () =>
@@ -123,59 +127,83 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
           </div>
         </div>
 
-        {/* Compact Daily Goal + Rank + Collapsible Quests Strip */}
-        <div className="hero-goal-strip">
-          <span className="hero-rank-pill tabular-nums" title={rank.next ? `${rank.xpForNext} XP to ${rank.next.label}` : "Max rank reached"}>
-            <Award size={14} /> {rank.current.label} · {rank.totalXp} XP
-          </span>
+        {user ? (
+          <>
+            {/* Compact Daily Goal + Rank + Collapsible Quests Strip (Signed-in only) */}
+            <div className="hero-goal-strip">
+              <span
+                className="hero-rank-pill tabular-nums"
+                title={
+                  rank.next
+                    ? `${rank.xpForNext} XP to ${rank.next.label}`
+                    : "Max rank reached"
+                }
+              >
+                <Award size={14} /> {rank.current.label} · {rank.totalXp} XP
+              </span>
 
-          <div className="daily-goal-wrap tabular-nums">
-            <span className="daily-goal-lbl">
-              {dailyGoal.reached
-                ? `Goal hit (${dailyGoal.done}/${dailyGoal.target})`
-                : `Today ${dailyGoal.done}/${dailyGoal.target} Qs`}
-            </span>
-            <div className="daily-goal-track" aria-hidden="true">
-              <div
-                className={`daily-goal-fill ${dailyGoal.reached ? "done" : ""}`}
-                style={{ width: `${dailyGoal.pct}%` }}
-              />
+              <div className="daily-goal-wrap tabular-nums">
+                <span className="daily-goal-lbl">
+                  {dailyGoal.reached
+                    ? `Goal hit (${dailyGoal.done}/${dailyGoal.target})`
+                    : `Today ${dailyGoal.done}/${dailyGoal.target} Qs`}
+                </span>
+                <div className="daily-goal-track" aria-hidden="true">
+                  <div
+                    className={`daily-goal-fill ${dailyGoal.reached ? "done" : ""}`}
+                    style={{ width: `${dailyGoal.pct}%` }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="quest-toggle-btn tabular-nums"
+                onClick={() => setQuestsOpen((prev) => !prev)}
+                aria-expanded={questsOpen}
+              >
+                Quests {quests.completedCount}/{quests.totalCount}
+                {questsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
             </div>
-          </div>
 
+            {questsOpen && (
+              <div className="quest-list" aria-label="Daily quests">
+                {quests.items.map((quest) => (
+                  <Link
+                    key={quest.id}
+                    to={quest.link}
+                    className={`quest-row ${quest.done ? "done" : ""}`}
+                  >
+                    <span className="quest-row-left">
+                      {quest.done ? (
+                        <CheckCircle2 size={15} className="quest-check" />
+                      ) : (
+                        <Circle size={15} className="quest-circle" />
+                      )}
+                      <span>{quest.label}</span>
+                    </span>
+                    <span className="quest-progress tabular-nums">
+                      {quest.progressLabel}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          /* Single-line soft gate teaser for guests */
           <button
             type="button"
-            className="quest-toggle-btn tabular-nums"
-            onClick={() => setQuestsOpen((prev) => !prev)}
-            aria-expanded={questsOpen}
+            className="guest-lock-strip"
+            onClick={() => setShowSignInModal(true)}
           >
-            Quests {quests.completedCount}/{quests.totalCount}
-            {questsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            <span className="guest-lock-left">
+              <Lock size={14} />
+              <span>Unlock XP, Ranks, Daily Goal, 3 Quests & Badges</span>
+            </span>
+            <span className="guest-lock-cta">Sign in free →</span>
           </button>
-        </div>
-
-        {questsOpen && (
-          <div className="quest-list" aria-label="Daily quests">
-            {quests.items.map((quest) => (
-              <Link
-                key={quest.id}
-                to={quest.link}
-                className={`quest-row ${quest.done ? "done" : ""}`}
-              >
-                <span className="quest-row-left">
-                  {quest.done ? (
-                    <CheckCircle2 size={15} className="quest-check" />
-                  ) : (
-                    <Circle size={15} className="quest-circle" />
-                  )}
-                  <span>{quest.label}</span>
-                </span>
-                <span className="quest-progress tabular-nums">
-                  {quest.progressLabel}
-                </span>
-              </Link>
-            ))}
-          </div>
         )}
       </section>
 
@@ -200,7 +228,7 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
                       link={topic.link}
                       icon={topic.icon}
                       stats={statsByTopic[topic.id] || null}
-                      mastery={masteryByTopic[topic.id] || null}
+                      mastery={user ? masteryByTopic[topic.id] || null : null}
                       darkMode={darkMode}
                     />
                   ))}
@@ -248,6 +276,12 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
           );
         })}
       </Tabs>
+
+      <SignInPromptModal
+        open={showSignInModal}
+        onClose={() => setShowSignInModal(false)}
+        context="home"
+      />
     </>
   );
 };

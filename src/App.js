@@ -16,6 +16,7 @@ import {
   fetchRemoteProgress,
   syncLocalProgressToBackend,
 } from "./utils/progressStore";
+import { AuthProvider } from "./context/AuthContext";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import ComingSoon from "./components/ComingSoon";
@@ -145,109 +146,111 @@ const App = () => {
 
   return (
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-      <BrowserRouter basename="/quickquant">
-        <div className={`App d-flex flex-column ${darkMode ? "dark-mode" : ""}`}>
-          <ToastContainer
-            position="top-right"
-            autoClose={2800}
-            theme={darkMode ? "dark" : "light"}
-          />
-          <Header
-            user={user}
-            searchQuery={searchQuery}
-            setSearchQuery={handleSearch}
-            suggestions={suggestions}
-            darkMode={darkMode}
-            toggleDarkMode={toggleDarkMode}
-          />
-          <main className="container flex-grow-1 py-4">
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route
-                  path="/"
-                  element={
-                    <HomeView
-                      user={user}
-                      remoteProgress={remoteProgress}
-                      darkMode={darkMode}
-                    />
-                  }
-                />
-                <Route path="/auth" element={<Auth onAuthSuccess={handleAuthSuccess} />} />
-                <Route path="/tables" element={<Table darkMode={darkMode} />} />
-                <Route path="/squares" element={<Squares darkMode={darkMode} />} />
-                <Route path="/cubes" element={<Cubes darkMode={darkMode} />} />
-                <Route path="/square-roots" element={<SquareRoots darkMode={darkMode} />} />
-                <Route path="/cube-roots" element={<CubeRoots darkMode={darkMode} />} />
-                <Route path="/addition" element={<Addition darkMode={darkMode} />} />
-                <Route path="/subtraction" element={<Subtraction darkMode={darkMode} />} />
-                <Route path="/multiplication" element={<Multiplication darkMode={darkMode} />} />
-                <Route path="/division" element={<Division darkMode={darkMode} />} />
-                <Route path="/fractions" element={<Fractions darkMode={darkMode} />} />
-                <Route path="/divisibility" element={<Divisibility darkMode={darkMode} />} />
-                <Route path="/unit-digit" element={<UnitDigit darkMode={darkMode} />} />
-                <Route path="/speed-challenge" element={<SpeedChallenge darkMode={darkMode} />} />
-                <Route path="/quantitativecards/simplification" element={<Simplification darkMode={darkMode} />} />
-                <Route path="/contact" element={<Contact darkMode={darkMode} />} />
-                <Route path="/about" element={<About darkMode={darkMode} />} />
-                <Route
-                  path="/profile"
-                  element={
-                    <Profile
-                      user={user}
-                      authLoading={authLoading}
-                      remoteProgress={remoteProgress}
-                      onRemoteProgressChange={setRemoteProgress}
-                      onLogout={handleLogout}
-                      onUserUpdate={handleUserUpdate}
-                      darkMode={darkMode}
-                      toggleDarkMode={toggleDarkMode}
-                    />
-                  }
-                />
-                <Route path="/forgot-password" element={<ForgotPassword darkMode={darkMode} />} />
-                <Route path="/reset-password" element={<ResetPassword darkMode={darkMode} />} />
-                <Route path="/quantitativecards/number-system" element={<NumberSystem darkMode={darkMode} />} />
-                <Route
-                  path="/privacy-policy"
-                  element={
-                    <ComingSoon
-                      title="Privacy Policy"
-                      message="Our privacy policy is being updated and will be published here soon."
-                    />
-                  }
-                />
-                <Route
-                  path="/terms-of-service"
-                  element={
-                    <ComingSoon
-                      title="Terms of Service"
-                      message="Our terms of service are being updated and will be published here soon."
-                    />
-                  }
-                />
-                {COMING_SOON_TOPICS.map((topic) => (
+      <AuthProvider value={{ user, authLoading }}>
+        <BrowserRouter basename="/quickquant">
+          <div className={`App d-flex flex-column ${darkMode ? "dark-mode" : ""}`}>
+            <ToastContainer
+              position="top-right"
+              autoClose={2800}
+              theme={darkMode ? "dark" : "light"}
+            />
+            <Header
+              user={user}
+              searchQuery={searchQuery}
+              setSearchQuery={handleSearch}
+              suggestions={suggestions}
+              darkMode={darkMode}
+              toggleDarkMode={toggleDarkMode}
+            />
+            <main className="container flex-grow-1 py-4">
+              <Suspense fallback={<RouteFallback />}>
+                <Routes>
                   <Route
-                    key={topic.link}
-                    path={topic.link}
-                    element={<ComingSoon title={topic.title} />}
+                    path="/"
+                    element={
+                      <HomeView
+                        user={user}
+                        remoteProgress={remoteProgress}
+                        darkMode={darkMode}
+                      />
+                    }
                   />
-                ))}
-                <Route
-                  path="*"
-                  element={
-                    <ComingSoon
-                      title="Page Not Found"
-                      message="Sorry, we couldn't find the page you were looking for."
+                  <Route path="/auth" element={<Auth onAuthSuccess={handleAuthSuccess} />} />
+                  <Route path="/tables" element={<Table darkMode={darkMode} />} />
+                  <Route path="/squares" element={<Squares darkMode={darkMode} />} />
+                  <Route path="/cubes" element={<Cubes darkMode={darkMode} />} />
+                  <Route path="/square-roots" element={<SquareRoots darkMode={darkMode} />} />
+                  <Route path="/cube-roots" element={<CubeRoots darkMode={darkMode} />} />
+                  <Route path="/addition" element={<Addition darkMode={darkMode} />} />
+                  <Route path="/subtraction" element={<Subtraction darkMode={darkMode} />} />
+                  <Route path="/multiplication" element={<Multiplication darkMode={darkMode} />} />
+                  <Route path="/division" element={<Division darkMode={darkMode} />} />
+                  <Route path="/fractions" element={<Fractions darkMode={darkMode} />} />
+                  <Route path="/divisibility" element={<Divisibility darkMode={darkMode} />} />
+                  <Route path="/unit-digit" element={<UnitDigit darkMode={darkMode} />} />
+                  <Route path="/speed-challenge" element={<SpeedChallenge darkMode={darkMode} />} />
+                  <Route path="/quantitativecards/simplification" element={<Simplification darkMode={darkMode} />} />
+                  <Route path="/contact" element={<Contact darkMode={darkMode} />} />
+                  <Route path="/about" element={<About darkMode={darkMode} />} />
+                  <Route
+                    path="/profile"
+                    element={
+                      <Profile
+                        user={user}
+                        authLoading={authLoading}
+                        remoteProgress={remoteProgress}
+                        onRemoteProgressChange={setRemoteProgress}
+                        onLogout={handleLogout}
+                        onUserUpdate={handleUserUpdate}
+                        darkMode={darkMode}
+                        toggleDarkMode={toggleDarkMode}
+                      />
+                    }
+                  />
+                  <Route path="/forgot-password" element={<ForgotPassword darkMode={darkMode} />} />
+                  <Route path="/reset-password" element={<ResetPassword darkMode={darkMode} />} />
+                  <Route path="/quantitativecards/number-system" element={<NumberSystem darkMode={darkMode} />} />
+                  <Route
+                    path="/privacy-policy"
+                    element={
+                      <ComingSoon
+                        title="Privacy Policy"
+                        message="Our privacy policy is being updated and will be published here soon."
+                      />
+                    }
+                  />
+                  <Route
+                    path="/terms-of-service"
+                    element={
+                      <ComingSoon
+                        title="Terms of Service"
+                        message="Our terms of service are being updated and will be published here soon."
+                      />
+                    }
+                  />
+                  {COMING_SOON_TOPICS.map((topic) => (
+                    <Route
+                      key={topic.link}
+                      path={topic.link}
+                      element={<ComingSoon title={topic.title} />}
                     />
-                  }
-                />
-              </Routes>
-            </Suspense>
-          </main>
-          <Footer darkMode={darkMode} />
-        </div>
-      </BrowserRouter>
+                  ))}
+                  <Route
+                    path="*"
+                    element={
+                      <ComingSoon
+                        title="Page Not Found"
+                        message="Sorry, we couldn't find the page you were looking for."
+                      />
+                    }
+                  />
+                </Routes>
+              </Suspense>
+            </main>
+            <Footer darkMode={darkMode} />
+          </div>
+        </BrowserRouter>
+      </AuthProvider>
     </GoogleOAuthProvider>
   );
 };

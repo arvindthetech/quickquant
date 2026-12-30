@@ -12,6 +12,7 @@ import {
   Flame,
   Layers,
   LayoutGrid,
+  Lock,
   Play,
   RotateCcw,
   Star,
@@ -28,7 +29,9 @@ import {
 } from "../utils/progressStore";
 import { ALL_TOPICS } from "../data/topics";
 import { computeAttemptXp, computeBadges } from "../utils/gamification";
+import { useAuth } from "../context/AuthContext";
 import RangeExplorer from "./RangeExplorer";
+import SignInPromptModal from "./SignInPromptModal";
 import "./QuizPage.css";
 
 const DEFAULT_QUESTION_COUNT = 10;
@@ -128,11 +131,14 @@ const QuizEngine = ({
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const { user } = useAuth();
   const [isQuizActive, setIsQuizActive] = useState(false);
   const [isQuizEnded, setIsQuizEnded] = useState(false);
   const [isRetryRun, setIsRetryRun] = useState(false);
   const [runRewards, setRunRewards] = useState(null);
+  const [showSignInModal, setShowSignInModal] = useState(false);
   const [topicStats, setTopicStats] = useState(() => getTopicStats(topicId));
+  const promptTimerRef = useRef(null);
   const [mistakes, setMistakes] = useState([]);
   const [showMistakes, setShowMistakes] = useState(true);
   const [liveStatus, setLiveStatus] = useState("");
@@ -186,6 +192,10 @@ const QuizEngine = ({
     if (advanceTimerRef.current) {
       clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
+    }
+    if (promptTimerRef.current) {
+      clearTimeout(promptTimerRef.current);
+      promptTimerRef.current = null;
     }
   }, []);
 
@@ -282,6 +292,7 @@ const QuizEngine = ({
           prevStats?.bestTimeSeconds !== undefined &&
           totalElapsed < prevStats.bestTimeSeconds;
 
+        const earnedXp = computeAttemptXp(saved);
         const newBadges = computeBadges({
           attempts: getAttempts(),
           overallStats: getOverallStats(),
@@ -291,11 +302,17 @@ const QuizEngine = ({
         }).filter((b) => b.earned && !prevEarned.has(b.id));
 
         setRunRewards({
-          xp: computeAttemptXp(saved),
+          xp: earnedXp,
           pace: answered > 0 ? (totalElapsed / answered).toFixed(1) : null,
           isNewPb,
           newBadges,
         });
+
+        if (!user && earnedXp > 0) {
+          promptTimerRef.current = setTimeout(() => {
+            setShowSignInModal(true);
+          }, 450);
+        }
 
         setTopicStats(getTopicStats(topicId));
         syncAttemptToBackend(saved);
@@ -311,6 +328,7 @@ const QuizEngine = ({
       questions.length,
       topicId,
       useRangeForQuiz,
+      user,
     ]
   );
 
@@ -325,6 +343,7 @@ const QuizEngine = ({
       lastAnsweredAtRef.current = null;
       setIsRetryRun(retry);
       setRunRewards(null);
+      setShowSignInModal(false);
       setQuestions(questionList);
       setScore({ correct: 0, incorrect: 0 });
       setStreak(0);
@@ -907,18 +926,37 @@ const QuizEngine = ({
                 </h3>
                 {runRewards && !isRetryRun && (
                   <div className="quiz-reward-row tabular-nums">
-                    <span className="reward-pill">+{runRewards.xp} XP</span>
-                    {runRewards.pace && (
-                      <span className="reward-pill pace">{runRewards.pace}s/Q</span>
+                    {user ? (
+                      <>
+                        <span className="reward-pill">+{runRewards.xp} XP</span>
+                        {runRewards.pace && (
+                          <span className="reward-pill pace">{runRewards.pace}s/Q</span>
+                        )}
+                        {runRewards.isNewPb && (
+                          <span className="reward-pill pb">NEW PB</span>
+                        )}
+                        {runRewards.newBadges.map((b) => (
+                          <span key={b.id} className="reward-pill badge">
+                            {b.icon} {b.title}
+                          </span>
+                        ))}
+                      </>
+                    ) : (
+                      <>
+                        {runRewards.pace && (
+                          <span className="reward-pill pace">{runRewards.pace}s/Q</span>
+                        )}
+                        {runRewards.xp > 0 && (
+                          <button
+                            type="button"
+                            className="reward-pill guest-locked"
+                            onClick={() => setShowSignInModal(true)}
+                          >
+                            <Lock size={12} /> Ohho! +{runRewards.xp} XP unsaved · Claim →
+                          </button>
+                        )}
+                      </>
                     )}
-                    {runRewards.isNewPb && (
-                      <span className="reward-pill pb">NEW PB</span>
-                    )}
-                    {runRewards.newBadges.map((b) => (
-                      <span key={b.id} className="reward-pill badge">
-                        {b.icon} {b.title}
-                      </span>
-                    ))}
                   </div>
                 )}
                 {isRetryRun && (
@@ -1009,6 +1047,13 @@ const QuizEngine = ({
           )}
         </div>
       )}
+
+      <SignInPromptModal
+        open={showSignInModal}
+        onClose={() => setShowSignInModal(false)}
+        xp={runRewards?.xp || 0}
+        context="xp"
+      />
     </div>
   );
 };

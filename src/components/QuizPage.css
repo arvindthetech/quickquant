@@ -679,6 +679,19 @@
   color: var(--muted-text-color);
 }
 
+.reward-pill.guest-locked {
+  background-color: var(--accent-soft);
+  color: var(--accent-color);
+  border-style: dashed;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.reward-pill.guest-locked:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
 /* Mobile: remove heavy box-in-box feel */
 @media (max-width: 640px) {
   .quiz-page {

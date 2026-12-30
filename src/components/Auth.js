@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, Sparkles } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
 import { toast } from "react-toastify";
 import apiClient from "../api/client";
@@ -20,6 +20,14 @@ const Auth = ({ onAuthSuccess }) => {
   const [rememberMe, setRememberMe] = useState(false);
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const rawFrom = location.state?.from;
+  const returnTo =
+    typeof rawFrom === "string" && rawFrom.startsWith("/") && rawFrom !== "/auth"
+      ? rawFrom
+      : "/";
+  const unclaimedXp = Number(location.state?.unclaimedXp) || 0;
 
   const toggleAuthMode = () => {
     setIsLogin((prev) => !prev);
@@ -73,8 +81,14 @@ const Auth = ({ onAuthSuccess }) => {
         onAuthSuccess(token, user || null, rememberMe);
       }
 
-      toast.success(isLogin ? "Login successful!" : "Signup successful!");
-      navigate("/");
+      toast.success(
+        unclaimedXp > 0
+          ? `Welcome! Your +${unclaimedXp} XP & runs are syncing!`
+          : isLogin
+          ? "Login successful!"
+          : "Signup successful!"
+      );
+      navigate(returnTo);
     } catch (err) {
       const errorMessage = err.response?.data?.message || "Something went wrong";
       setError(errorMessage);
@@ -98,8 +112,14 @@ const Auth = ({ onAuthSuccess }) => {
         onAuthSuccess(token, user || null, true);
       }
 
-      toast.success(user?.name ? `Welcome, ${user.name}!` : "Login successful!");
-      navigate("/");
+      toast.success(
+        unclaimedXp > 0
+          ? `Welcome! Your +${unclaimedXp} XP & runs are syncing!`
+          : user?.name
+          ? `Welcome, ${user.name}!`
+          : "Login successful!"
+      );
+      navigate(returnTo);
     } catch (err) {
       const errorMessage = err.response?.data?.message || "Google login failed";
       setError(errorMessage);
@@ -122,6 +142,20 @@ const Auth = ({ onAuthSuccess }) => {
     <div className="auth-container">
       <div className="auth-box">
         <h2>{isLogin ? "Login" : "Signup"}</h2>
+
+        {unclaimedXp > 0 ? (
+          <div className="auth-xp-banner tabular-nums">
+            <Sparkles size={15} />
+            <span>
+              Rescue your <strong>+{unclaimedXp} XP</strong> — sign in or sign up
+              and your recent runs sync automatically!
+            </span>
+          </div>
+        ) : (
+          <p className="auth-perk-line">
+            Free forever · Unlock XP, Ranks, Daily Quests, Medals & Cloud Sync
+          </p>
+        )}
 
         {error && <p className="error-message" role="alert">{error}</p>}
 

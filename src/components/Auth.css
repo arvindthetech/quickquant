@@ -21,10 +21,38 @@
 }
 
 .auth-box h2 {
-  margin-bottom: 20px;
+  margin-bottom: 10px;
   color: var(--text-color);
   font-size: 1.5rem;
   font-weight: 800;
+}
+
+.auth-perk-line {
+  margin: 0 0 18px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--muted-text-color);
+}
+
+.auth-xp-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 16px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-soft);
+  color: var(--text-color);
+}
+
+.auth-xp-banner svg {
+  color: var(--accent-color);
+  flex-shrink: 0;
 }
 
 .auth-form {
