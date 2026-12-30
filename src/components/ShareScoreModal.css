@@ -131,36 +131,28 @@
 
 .share-modal-actions {
   display: grid;
-  grid-template-columns: 1fr 1.2fr 0.9fr;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
 .share-modal-actions .qq-btn {
-  padding: 10px 10px;
-  font-size: 0.85rem;
+  padding: 10px 12px;
+  font-size: 0.88rem;
 }
 
-.share-challenge-bar {
+.share-challenge-cta {
+  grid-column: 1 / -1;
   width: 100%;
-  margin-top: 10px;
-  padding: 9px 12px;
-  font-size: 0.82rem;
-  font-weight: 800;
-  color: var(--accent-color);
-  background-color: var(--accent-soft);
-  border: 1.5px dashed var(--border-color);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: transform 0.12s ease, border-style 0.12s ease;
-}
-
-.share-challenge-bar:hover {
-  border-style: solid;
-  transform: translateY(-1px);
+  padding: 11px 14px;
+  font-size: 0.92rem;
 }
 
 @media (max-width: 480px) {
   .share-modal-actions {
     grid-template-columns: 1fr;
+  }
+
+  .share-challenge-cta {
+    grid-column: auto;
   }
 }

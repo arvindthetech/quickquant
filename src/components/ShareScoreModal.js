@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Copy, Download, Share2, X } from "lucide-react";
+import { Check, Download, Share2, Swords, X } from "lucide-react";
 import { toast } from "react-toastify";
 import {
   buildShareText,
@@ -8,18 +8,20 @@ import {
 } from "../utils/scoreCardCanvas";
 import "./ShareScoreModal.css";
 
+const HOME_URL = "https://arvindthetech.github.io/quickquant/";
+
 const ShareScoreModal = ({ open, onClose, scoreData }) => {
   const [themeId, setThemeId] = useState("paper");
   const [includeRankXp, setIncludeRankXp] = useState(
     Boolean(scoreData?.showRankXp)
   );
-  const [copied, setCopied] = useState(false);
+  const [challengeReady, setChallengeReady] = useState(false);
   const canvasRef = useRef(null);
 
   useEffect(() => {
     if (open) {
       setIncludeRankXp(Boolean(scoreData?.showRankXp));
-      setCopied(false);
+      setChallengeReady(false);
     }
   }, [open, scoreData?.showRankXp]);
 
@@ -43,23 +45,11 @@ const ShareScoreModal = ({ open, onClose, scoreData }) => {
 
   if (!open || !scoreData) return null;
 
-  const shareText = scoreData.challengeUrl
-    ? `${buildShareText(scoreData).replace(
-        "https://arvindthetech.github.io/quickquant/",
-        scoreData.challengeUrl
-      )}`
-    : buildShareText(scoreData);
+  const baseShareText = buildShareText(scoreData);
+  const challengeText = scoreData.challengeUrl
+    ? `${baseShareText.replace(HOME_URL, "").replace("Can you beat my score?", "Same questions — think you can beat me?").trim()}\n${scoreData.challengeUrl}`
+    : baseShareText;
 
-  const handleCopyChallenge = async () => {
-    if (!scoreData.challengeUrl) return;
-    try {
-      await navigator.clipboard.writeText(shareText);
-      setCopied(true);
-      toast.success("Friend challenge link copied! Send it on WhatsApp/Telegram.");
-    } catch {
-      toast.error("Could not copy challenge link.");
-    }
-  };
   const fileSlug = (scoreData.title || "score")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -75,79 +65,95 @@ const ShareScoreModal = ({ open, onClose, scoreData }) => {
       canvasRef.current.toBlob((blob) => resolve(blob), "image/png");
     });
 
-  const handleDownload = async () => {
+  const triggerDownload = () => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return false;
     try {
       const dataUrl = canvas.toDataURL("image/png");
       const link = document.createElement("a");
       link.download = fileName;
       link.href = dataUrl;
       link.click();
-      toast.success("Score card downloaded!");
+      return true;
     } catch {
+      return false;
+    }
+  };
+
+  const handleDownload = () => {
+    if (triggerDownload()) {
+      toast.success("Score card downloaded!");
+    } else {
       toast.error("Could not generate image on this browser.");
     }
   };
 
-  const handleShare = async () => {
+  const shareWithFallback = async ({ title, text, isChallenge = false }) => {
     const blob = await getPngBlob();
     if (blob && typeof navigator !== "undefined" && navigator.share) {
       try {
         const file = new File([blob], fileName, { type: "image/png" });
         if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: "QuickQuant Score",
-            text: shareText,
-            files: [file],
-          });
+          await navigator.share({ title, text, files: [file] });
           return;
         }
       } catch (err) {
         if (err?.name === "AbortError") return;
       }
     }
+
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({
-          title: "QuickQuant Score",
-          text: shareText,
-        });
+        await navigator.share({ title, text });
         return;
       } catch (err) {
         if (err?.name === "AbortError") return;
       }
     }
-    await handleDownload();
+
+    if (isChallenge) {
+      let copiedText = false;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          copiedText = true;
+        }
+      } catch {
+        copiedText = false;
+      }
+      const downloaded = triggerDownload();
+      if (copiedText && downloaded) {
+        setChallengeReady(true);
+        toast.success(
+          "Challenge text copied & score card downloaded — send both to your friends!"
+        );
+      } else if (copiedText) {
+        setChallengeReady(true);
+        toast.success("Challenge link copied! Send it on WhatsApp/Telegram.");
+      } else if (downloaded) {
+        toast.success("Score card downloaded!");
+      } else {
+        toast.error("Could not share on this browser.");
+      }
+      return;
+    }
+
+    handleDownload();
   };
 
-  const handleCopy = async () => {
-    const blob = await getPngBlob();
-    if (
-      blob &&
-      typeof navigator !== "undefined" &&
-      navigator.clipboard?.write &&
-      typeof window.ClipboardItem !== "undefined"
-    ) {
-      try {
-        await navigator.clipboard.write([
-          new window.ClipboardItem({ "image/png": blob }),
-        ]);
-        setCopied(true);
-        toast.success("Score card image copied!");
-        return;
-      } catch {
-        // Fall through to text copy
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(shareText);
-      setCopied(true);
-      toast.success("Challenge link copied!");
-    } catch {
-      toast.error("Copy not supported here — use Download PNG.");
-    }
-  };
+  const handleShare = () =>
+    shareWithFallback({
+      title: "QuickQuant Score",
+      text: baseShareText,
+      isChallenge: false,
+    });
+
+  const handleChallenge = () =>
+    shareWithFallback({
+      title: "QuickQuant Challenge",
+      text: challengeText,
+      isChallenge: true,
+    });
 
   return (
     <div
@@ -213,7 +219,7 @@ const ShareScoreModal = ({ open, onClose, scoreData }) => {
         <div className="share-modal-actions">
           <button
             type="button"
-            className="qq-btn qq-btn-accent"
+            className="qq-btn qq-btn-ghost"
             onClick={handleShare}
           >
             <Share2 size={16} /> Share
@@ -223,27 +229,19 @@ const ShareScoreModal = ({ open, onClose, scoreData }) => {
             className="qq-btn btn-primary"
             onClick={handleDownload}
           >
-            <Download size={16} /> Download PNG
+            <Download size={16} /> Download
           </button>
           <button
             type="button"
-            className="qq-btn qq-btn-ghost"
-            onClick={handleCopy}
+            className="qq-btn qq-btn-accent share-challenge-cta"
+            onClick={handleChallenge}
           >
-            {copied ? <Check size={16} /> : <Copy size={16} />}
-            {copied ? "Copied" : "Copy"}
+            {challengeReady ? <Check size={17} /> : <Swords size={17} />}
+            {challengeReady
+              ? "Challenge Ready — Send Both!"
+              : "Challenge Friends to Beat You"}
           </button>
         </div>
-
-        {scoreData.challengeUrl && (
-          <button
-            type="button"
-            className="share-challenge-bar"
-            onClick={handleCopyChallenge}
-          >
-            ⚔️ Copy Friend Challenge Link (same questions!)
-          </button>
-        )}
       </div>
     </div>
   );
