@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Award,
+  Calendar,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -10,6 +11,7 @@ import {
   Lock,
   Play,
   RotateCcw,
+  Snowflake,
   Target,
   Zap,
 } from "lucide-react";
@@ -83,6 +85,8 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
 
   const firstName = user?.name ? user.name.trim().split(/\s+/)[0] : null;
   const { rank, dailyGoal, quests, masteryByTopic } = gamification;
+  const streakFreezes = localStats.streakFreezes || 0;
+  const freezeActiveNow = Boolean(localStats.freezeActiveNow);
 
   return (
     <>
@@ -97,6 +101,19 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
               ) : (
                 <span className="hero-pill">
                   <Zap size={13} /> SSC · Banking · Railways
+                </span>
+              )}
+              {user && (streakFreezes > 0 || freezeActiveNow) && (
+                <span
+                  className="hero-pill freeze tabular-nums"
+                  title={
+                    freezeActiveNow
+                      ? "Streak Freeze saved your streak from yesterday's miss!"
+                      : `${streakFreezes} Streak Freeze ready (auto-saves a 1-day miss)`
+                  }
+                >
+                  <Snowflake size={12} />{" "}
+                  {freezeActiveNow ? "Freeze active" : `${streakFreezes} freeze`}
                 </span>
               )}
               {stats.totalAttempts > 0 && (
@@ -118,6 +135,9 @@ const HomeView = ({ user, remoteProgress = null, darkMode }) => {
           <div className="home-hero-actions">
             <Link to="/speed-challenge" className="qq-btn qq-btn-accent">
               <Play size={16} /> 2-Min Sprint
+            </Link>
+            <Link to="/speed-challenge?mode=daily" className="qq-btn qq-btn-ghost">
+              <Calendar size={16} /> Daily Sprint
             </Link>
             {lastTopic && (
               <Link to={lastTopic.link} className="qq-btn qq-btn-ghost">

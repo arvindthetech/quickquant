@@ -1,6 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Flag, Flame, Lock, Play, RotateCcw, Target } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  Calendar,
+  Flag,
+  Flame,
+  Lock,
+  Play,
+  RotateCcw,
+  Share2,
+  Target,
+} from "lucide-react";
 import {
   generateAdditionQuestions,
   generateCubeQuestions,
@@ -18,17 +28,25 @@ import {
   saveAttempt,
   syncAttemptToBackend,
 } from "../utils/progressStore";
+import {
+  generateDailySprintBatch,
+  getTodayDateKey,
+} from "../utils/dailySeed";
 import { ALL_TOPICS } from "../data/topics";
-import { computeAttemptXp, computeBadges } from "../utils/gamification";
+import {
+  computeAttemptXp,
+  computeBadges,
+  getGamificationSummary,
+} from "../utils/gamification";
 import { useAuth } from "../context/AuthContext";
 import SignInPromptModal from "./SignInPromptModal";
+import ShareScoreModal from "./ShareScoreModal";
 import "./QuizPage.css";
 
 const CHALLENGE_SECONDS = 120;
 const RECENT_WINDOW = 25;
-const LIVE_TOPIC_IDS = ALL_TOPICS.filter((t) => t.status === "live").map(
-  (t) => t.id
-);
+const LIVE_TOPICS = ALL_TOPICS.filter((t) => t.status === "live");
+const LIVE_TOPIC_IDS = LIVE_TOPICS.map((t) => t.id);
 
 const pickFreshChallengeQuestion = (recentKeys) => {
   const generators = [
@@ -58,6 +76,13 @@ const pickFreshChallengeQuestion = (recentKeys) => {
 
 const SpeedChallenge = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialMode = searchParams.get("mode") === "daily" ? "daily" : "random";
+  const [sprintMode, setSprintMode] = useState(initialMode);
+  const dailyDate = getTodayDateKey();
+  const isDaily = sprintMode === "daily";
+  const topicId = isDaily ? "daily-sprint" : "speed-challenge";
+
   const [isActive, setIsActive] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
   const [timeLeft, setTimeLeft] = useState(CHALLENGE_SECONDS);
@@ -68,10 +93,12 @@ const SpeedChallenge = () => {
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [mistakes, setMistakes] = useState([]);
-  const [stats, setStats] = useState(() => getTopicStats("speed-challenge"));
+  const [stats, setStats] = useState(() => getTopicStats(topicId));
   const [liveStatus, setLiveStatus] = useState("");
   const [runRewards, setRunRewards] = useState(null);
   const [showSignInModal, setShowSignInModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [finalElapsed, setFinalElapsed] = useState(0);
 
   const scoreRef = useRef({ correct: 0, incorrect: 0 });
   const streakRef = useRef(0);
@@ -82,6 +109,49 @@ const SpeedChallenge = () => {
   const promptTimerRef = useRef(null);
   const finishedRef = useRef(false);
   const recentKeysRef = useRef([]);
+  const dailyQueueRef = useRef([]);
+  const dailyIndexRef = useRef(0);
+  const dailyBatchRef = useRef(0);
+
+  useEffect(() => {
+    const paramMode = searchParams.get("mode") === "daily" ? "daily" : "random";
+    if (!isActive && paramMode !== sprintMode) {
+      setSprintMode(paramMode);
+    }
+  }, [isActive, searchParams, sprintMode]);
+
+  useEffect(() => {
+    setStats(getTopicStats(topicId));
+  }, [topicId]);
+
+  const switchMode = (nextMode) => {
+    setSprintMode(nextMode);
+    setIsEnded(false);
+    setRunRewards(null);
+    if (nextMode === "daily") {
+      setSearchParams({ mode: "daily" }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
+
+  const getNextQuestion = useCallback(() => {
+    if (sprintMode === "daily") {
+      if (dailyIndexRef.current >= dailyQueueRef.current.length) {
+        const nextBatch = generateDailySprintBatch(
+          dailyDate,
+          dailyBatchRef.current,
+          40
+        );
+        dailyBatchRef.current += 1;
+        dailyQueueRef.current = dailyQueueRef.current.concat(nextBatch);
+      }
+      const q = dailyQueueRef.current[dailyIndexRef.current];
+      dailyIndexRef.current += 1;
+      return q;
+    }
+    return pickFreshChallengeQuestion(recentKeysRef.current);
+  }, [dailyDate, sprintMode]);
 
   const clearAdvanceTimer = useCallback(() => {
     if (advanceTimerRef.current) {
@@ -109,12 +179,13 @@ const SpeedChallenge = () => {
           Math.floor((Date.now() - startTimeRef.current) / 1000)
         )
       : CHALLENGE_SECONDS;
+    setFinalElapsed(elapsed);
 
     const answered = finalScore.correct + finalScore.incorrect;
     if (answered > 0) {
       const prevAttempts = getAttempts();
       const prevBestCorrect = prevAttempts
-        .filter((a) => a.topicId === "speed-challenge")
+        .filter((a) => a.topicId === topicId)
         .reduce((max, a) => Math.max(max, a.correct || 0), 0);
       const prevEarned = new Set(
         computeBadges({
@@ -127,9 +198,9 @@ const SpeedChallenge = () => {
       );
 
       const saved = saveAttempt({
-        topicId: "speed-challenge",
-        topicTitle: "2-Min Speed Challenge",
-        difficulty: "sprint",
+        topicId,
+        topicTitle: isDaily ? "Daily Seeded Sprint" : "2-Min Speed Challenge",
+        difficulty: isDaily ? "daily" : "sprint",
         correct: finalScore.correct,
         incorrect: finalScore.incorrect,
         totalQuestions: answered,
@@ -137,14 +208,20 @@ const SpeedChallenge = () => {
       });
 
       const earnedXp = computeAttemptXp(saved);
-      const newBadges = computeBadges({
-        attempts: getAttempts(),
-        overallStats: getOverallStats(),
-        liveTopicIds: LIVE_TOPIC_IDS,
-      }).filter((b) => b.earned && !prevEarned.has(b.id));
+      const updatedAttempts = getAttempts();
+      const updatedStats = getOverallStats();
+      const summary = getGamificationSummary({
+        attempts: updatedAttempts,
+        overallStats: updatedStats,
+        liveTopics: LIVE_TOPICS,
+      });
+      const newBadges = summary.badges.filter(
+        (b) => b.earned && !prevEarned.has(b.id)
+      );
 
       setRunRewards({
         xp: earnedXp,
+        rankLabel: summary.rank.current.label,
         isNewPb: finalScore.correct > 0 && finalScore.correct > prevBestCorrect,
         pace: answered > 0 ? (elapsed / answered).toFixed(1) : null,
         newBadges,
@@ -156,10 +233,10 @@ const SpeedChallenge = () => {
         }, 450);
       }
 
-      setStats(getTopicStats("speed-challenge"));
+      setStats(getTopicStats(topicId));
       syncAttemptToBackend(saved);
     }
-  }, [clearAdvanceTimer, user]);
+  }, [clearAdvanceTimer, isDaily, topicId, user]);
 
   useEffect(() => clearAdvanceTimer, [clearAdvanceTimer]);
 
@@ -187,6 +264,9 @@ const SpeedChallenge = () => {
     streakRef.current = 0;
     bestStreakRef.current = 0;
     recentKeysRef.current = [];
+    dailyQueueRef.current = [];
+    dailyIndexRef.current = 0;
+    dailyBatchRef.current = 0;
     const now = Date.now();
     startTimeRef.current = now;
     endTimeRef.current = now + CHALLENGE_SECONDS * 1000;
@@ -198,8 +278,9 @@ const SpeedChallenge = () => {
     setLiveStatus("");
     setRunRewards(null);
     setShowSignInModal(false);
+    setShowShareModal(false);
     setTimeLeft(CHALLENGE_SECONDS);
-    setCurrentQuestion(pickFreshChallengeQuestion(recentKeysRef.current));
+    setCurrentQuestion(getNextQuestion());
     setQuestionSeq(1);
     setIsEnded(false);
     setIsActive(true);
@@ -243,14 +324,14 @@ const SpeedChallenge = () => {
       advanceTimerRef.current = setTimeout(() => {
         advanceTimerRef.current = null;
         if (!finishedRef.current) {
-          setCurrentQuestion(pickFreshChallengeQuestion(recentKeysRef.current));
+          setCurrentQuestion(getNextQuestion());
           setQuestionSeq((prev) => prev + 1);
           setSelectedOption(null);
           setLiveStatus("");
         }
       }, 320);
     },
-    [currentQuestion, selectedOption]
+    [currentQuestion, getNextQuestion, selectedOption]
   );
 
   useEffect(() => {
@@ -303,7 +384,9 @@ const SpeedChallenge = () => {
         )}
       </div>
 
-      <h2 className="text-center quiz-heading">⚡ 2-Minute Speed Challenge</h2>
+      <h2 className="text-center quiz-heading">
+        {isDaily ? "📅 Daily Seeded Sprint" : "⚡ 2-Minute Speed Challenge"}
+      </h2>
 
       {stats && (
         <div className="quiz-stats-bar tabular-nums">
@@ -314,19 +397,55 @@ const SpeedChallenge = () => {
         </div>
       )}
 
+      {!isActive && !isEnded && (
+        <div className="text-center mb-3">
+          <div className="quiz-mode-tabs" role="tablist" aria-label="Sprint mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isDaily}
+              className={`quiz-mode-btn ${!isDaily ? "active" : ""}`}
+              onClick={() => switchMode("random")}
+            >
+              <Play size={15} /> Random
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isDaily}
+              className={`quiz-mode-btn ${isDaily ? "active" : ""}`}
+              onClick={() => switchMode("daily")}
+            >
+              <Calendar size={15} /> Daily ({dailyDate.slice(5)})
+            </button>
+          </div>
+        </div>
+      )}
+
       {!isActive && !isEnded ? (
         <div className="quiz-setup">
           <p className="mb-4 fw-semibold" style={{ color: "var(--muted-text-color)" }}>
-            Rapid-fire mixed sprint across Addition, Subtraction, Multiplication,
-            Division, Squares, Cubes, Fractions ↔ Percentages, and BODMAS. Press{" "}
-            <code>1</code>–<code>4</code> for maximum speed.
+            {isDaily ? (
+              <>
+                Today&apos;s set (<code>{dailyDate}</code>): every student gets the{" "}
+                <strong>exact same questions in the same order</strong>. Compare
+                scores with friends! Press <code>1</code>–<code>4</code> for speed.
+              </>
+            ) : (
+              <>
+                Rapid-fire mixed sprint across Addition, Subtraction, Multiplication,
+                Division, Squares, Cubes, Fractions ↔ Percentages, and BODMAS. Press{" "}
+                <code>1</code>–<code>4</code> for maximum speed.
+              </>
+            )}
           </p>
           <button
             type="button"
             className="btn quiz-btn qq-btn-accent"
             onClick={startChallenge}
           >
-            <Play size={18} /> Start 2-Min Sprint
+            <Play size={18} />{" "}
+            {isDaily ? "Start Daily Sprint" : "Start 2-Min Sprint"}
           </button>
         </div>
       ) : isActive ? (
@@ -438,13 +557,22 @@ const SpeedChallenge = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            className="btn quiz-btn qq-btn-accent mt-4"
-            onClick={startChallenge}
-          >
-            <RotateCcw size={16} /> Run Again
-          </button>
+          <div className="d-flex justify-content-center flex-wrap gap-2 mt-4">
+            <button
+              type="button"
+              className="btn quiz-btn qq-btn-accent"
+              onClick={startChallenge}
+            >
+              <RotateCcw size={16} /> Run Again
+            </button>
+            <button
+              type="button"
+              className="btn quiz-btn quiz-btn-outline"
+              onClick={() => setShowShareModal(true)}
+            >
+              <Share2 size={16} /> Share Score
+            </button>
+          </div>
 
           {mistakes.length > 0 && (
             <div className="quiz-mistakes mt-4 mx-auto">
@@ -473,6 +601,29 @@ const SpeedChallenge = () => {
         onClose={() => setShowSignInModal(false)}
         xp={runRewards?.xp || 0}
         context="xp"
+      />
+
+      <ShareScoreModal
+        open={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        scoreData={{
+          title: isDaily ? `Daily Sprint · ${dailyDate}` : "2-Min Speed Sprint",
+          subtitle: isDaily ? "DAILY SPRINT" : "2-MIN SPRINT",
+          isDaily,
+          dailyDate,
+          accuracy,
+          correct: score.correct,
+          incorrect: score.incorrect,
+          total,
+          elapsedSeconds: finalElapsed,
+          bestStreak,
+          pace: runRewards?.pace || (total > 0 ? (finalElapsed / total).toFixed(1) : null),
+          isNewPb: Boolean(runRewards?.isNewPb && user),
+          showRankXp: Boolean(user && runRewards),
+          rankLabel: runRewards?.rankLabel || "",
+          xpEarned: runRewards?.xp || 0,
+          playerName: user?.name ? user.name.trim().split(/\s+/)[0] : "",
+        }}
       />
     </div>
   );

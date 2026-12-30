@@ -15,6 +15,7 @@ import {
   Lock,
   Play,
   RotateCcw,
+  Share2,
   Star,
   Target,
 } from "lucide-react";
@@ -28,10 +29,15 @@ import {
   syncAttemptToBackend,
 } from "../utils/progressStore";
 import { ALL_TOPICS } from "../data/topics";
-import { computeAttemptXp, computeBadges } from "../utils/gamification";
+import {
+  computeAttemptXp,
+  computeBadges,
+  getGamificationSummary,
+} from "../utils/gamification";
 import { useAuth } from "../context/AuthContext";
 import RangeExplorer from "./RangeExplorer";
 import SignInPromptModal from "./SignInPromptModal";
+import ShareScoreModal from "./ShareScoreModal";
 import "./QuizPage.css";
 
 const DEFAULT_QUESTION_COUNT = 10;
@@ -137,6 +143,7 @@ const QuizEngine = ({
   const [isRetryRun, setIsRetryRun] = useState(false);
   const [runRewards, setRunRewards] = useState(null);
   const [showSignInModal, setShowSignInModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [topicStats, setTopicStats] = useState(() => getTopicStats(topicId));
   const promptTimerRef = useRef(null);
   const [mistakes, setMistakes] = useState([]);
@@ -293,16 +300,18 @@ const QuizEngine = ({
           totalElapsed < prevStats.bestTimeSeconds;
 
         const earnedXp = computeAttemptXp(saved);
-        const newBadges = computeBadges({
+        const summary = getGamificationSummary({
           attempts: getAttempts(),
           overallStats: getOverallStats(),
-          liveTopicIds: ALL_TOPICS.filter((t) => t.status === "live").map(
-            (t) => t.id
-          ),
-        }).filter((b) => b.earned && !prevEarned.has(b.id));
+          liveTopics: ALL_TOPICS.filter((t) => t.status === "live"),
+        });
+        const newBadges = summary.badges.filter(
+          (b) => b.earned && !prevEarned.has(b.id)
+        );
 
         setRunRewards({
           xp: earnedXp,
+          rankLabel: summary.rank.current.label,
           pace: answered > 0 ? (totalElapsed / answered).toFixed(1) : null,
           isNewPb,
           newBadges,
@@ -344,6 +353,7 @@ const QuizEngine = ({
       setIsRetryRun(retry);
       setRunRewards(null);
       setShowSignInModal(false);
+      setShowShareModal(false);
       setQuestions(questionList);
       setScore({ correct: 0, incorrect: 0 });
       setStreak(0);
@@ -1005,6 +1015,13 @@ const QuizEngine = ({
                 <button
                   type="button"
                   className="btn quiz-btn quiz-btn-outline"
+                  onClick={() => setShowShareModal(true)}
+                >
+                  <Share2 size={16} /> Share Score
+                </button>
+                <button
+                  type="button"
+                  className="btn quiz-btn quiz-btn-outline"
                   onClick={resetSetup}
                 >
                   {useRangeForQuiz ? "Change Range" : "Settings"}
@@ -1053,6 +1070,30 @@ const QuizEngine = ({
         onClose={() => setShowSignInModal(false)}
         xp={runRewards?.xp || 0}
         context="xp"
+      />
+
+      <ShareScoreModal
+        open={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        scoreData={{
+          title: heading,
+          subtitle: useRangeForQuiz ? "RANGE DRILL" : String(difficulty).toUpperCase(),
+          accuracy,
+          correct: score.correct,
+          incorrect: score.incorrect,
+          total: answeredCount,
+          elapsedSeconds,
+          bestStreak,
+          pace:
+            answeredCount > 0
+              ? (elapsedSeconds / answeredCount).toFixed(1)
+              : null,
+          isNewPb: Boolean(runRewards?.isNewPb && user),
+          showRankXp: Boolean(user && !isRetryRun && runRewards),
+          rankLabel: runRewards?.rankLabel || "",
+          xpEarned: runRewards?.xp || 0,
+          playerName: user?.name ? user.name.trim().split(/\s+/)[0] : "",
+        }}
       />
     </div>
   );

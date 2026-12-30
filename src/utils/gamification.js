@@ -24,6 +24,7 @@ const DIFFICULTY_WEIGHTS = {
   hard: 1.4,
   advanced: 1.4,
   sprint: 1.35,
+  daily: 1.4,
   level4: 1.5,
 };
 
@@ -160,7 +161,9 @@ export const computeDailyQuests = (
     const total = getAttemptTotal(a);
     return total >= 5 && a.incorrect === 0;
   });
-  const hasSprint = todayAttempts.some((a) => a.topicId === "speed-challenge");
+  const hasSprint = todayAttempts.some(
+    (a) => a.topicId === "speed-challenge" || a.topicId === "daily-sprint"
+  );
   const didWeakTopic = weakestTopic
     ? todayAttempts.some((a) => a.topicId === weakestTopic.topicId)
     : false;
@@ -332,7 +335,9 @@ export const computeBadges = ({
     (a) => getAttemptTotal(a) >= 10 && a.incorrect === 0
   );
   const hasSpeedDemon = attempts.some(
-    (a) => a.topicId === "speed-challenge" && (a.correct || 0) >= 20
+    (a) =>
+      (a.topicId === "speed-challenge" || a.topicId === "daily-sprint") &&
+      (a.correct || 0) >= 20
   );
 
   const earnedMap = {

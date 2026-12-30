@@ -252,6 +252,16 @@ h1, h2, h3 {
   color: var(--success-color);
 }
 
+.hero-pill.freeze {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.dark-mode .hero-pill.freeze {
+  background-color: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
 .home-hero-title {
   font-size: 1.4rem;
   font-weight: 800;

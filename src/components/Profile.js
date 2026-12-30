@@ -13,6 +13,7 @@ import {
   clearAttempts,
   clearRemoteProgress,
   computeDayStreak,
+  computeStreakDetails,
   fetchRemoteProgress,
   getAttempts,
   getOverallStats,
@@ -22,7 +23,7 @@ import "./Profile.css";
 
 const LIVE_TOPICS = ALL_TOPICS.filter((t) => t.status === "live");
 
-const getLast7Days = (attempts = []) => {
+const getLast7Days = (attempts = [], frozenDays = []) => {
   const activeSet = new Set(
     attempts
       .map((a) => {
@@ -34,6 +35,7 @@ const getLast7Days = (attempts = []) => {
       })
       .filter(Boolean)
   );
+  const frozenSet = new Set(frozenDays);
 
   const dayNames = ["S", "M", "T", "W", "T", "F", "S"];
   const result = [];
@@ -47,6 +49,7 @@ const getLast7Days = (attempts = []) => {
       key,
       label: dayNames[d.getDay()],
       active: activeSet.has(key),
+      frozen: !activeSet.has(key) && frozenSet.has(key),
       isToday: i === 0,
     });
   }
@@ -116,6 +119,13 @@ const Profile = ({
   }, [onRemoteProgressChange, user]);
 
   const localAttempts = useMemo(() => getAttempts(), [progress]);
+  const streakDetails = useMemo(
+    () =>
+      computeStreakDetails(
+        localAttempts.length > 0 ? localAttempts : progress.recentAttempts || []
+      ),
+    [localAttempts, progress.recentAttempts]
+  );
 
   const gamification = useMemo(
     () =>
@@ -128,8 +138,12 @@ const Profile = ({
   );
 
   const last7Days = useMemo(
-    () => getLast7Days(progress.recentAttempts || []),
-    [progress.recentAttempts]
+    () =>
+      getLast7Days(
+        localAttempts.length > 0 ? localAttempts : progress.recentAttempts || [],
+        streakDetails.frozenDays
+      ),
+    [localAttempts, progress.recentAttempts, streakDetails.frozenDays]
   );
 
   const recommendedTopic = useMemo(() => {
@@ -412,15 +426,28 @@ const Profile = ({
 
         {/* Last 7 Days Dots */}
         <div className="activity-strip">
-          <div className="activity-strip-label">Last 7 Days</div>
+          <div>
+            <div className="activity-strip-label">Last 7 Days</div>
+            <div className="activity-freeze-meta tabular-nums">
+              {streakDetails.freezesAvailable > 0
+                ? `❄️ ${streakDetails.freezesAvailable} freeze ready`
+                : streakDetails.freezeActiveNow
+                ? "❄️ Freeze saved your streak"
+                : `❄️ ${streakDetails.activeDaysToNextFreeze}d to next freeze`}
+            </div>
+          </div>
           <div className="activity-dots">
             {last7Days.map((day) => (
               <div key={day.key} className="activity-day">
                 <span
                   className={`activity-dot ${day.active ? "active" : ""} ${
-                    day.isToday ? "today" : ""
-                  }`}
-                  title={day.key}
+                    day.frozen ? "frozen" : ""
+                  } ${day.isToday ? "today" : ""}`}
+                  title={
+                    day.frozen
+                      ? `${day.key} (saved by Streak Freeze)`
+                      : day.key
+                  }
                 />
                 <span className="activity-day-lbl">{day.label}</span>
               </div>

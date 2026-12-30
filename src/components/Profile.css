@@ -301,6 +301,22 @@
   border-color: var(--success-color);
 }
 
+.activity-dot.frozen {
+  background-color: #7dd3fc;
+  border-color: #0284c7;
+}
+
+.activity-freeze-meta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0369a1;
+  margin-top: 2px;
+}
+
+.dark-mode .activity-freeze-meta {
+  color: #7dd3fc;
+}
+
 .activity-dot.today {
   box-shadow: 0 0 0 2px var(--primary-soft);
 }

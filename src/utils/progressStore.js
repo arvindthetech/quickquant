@@ -125,6 +125,99 @@ export const computeDayStreak = (attempts) => {
   return streak;
 };
 
+const MAX_STREAK_FREEZES = 2;
+const MS_PER_DAY = 86400000;
+
+const dayKeyToUtcMs = (key) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return Date.UTC(y, m - 1, d);
+};
+
+const addDaysToKey = (key, days) => {
+  const d = new Date(dayKeyToUtcMs(key) + days * MS_PER_DAY);
+  const year = d.getUTCFullYear();
+  const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const diffDayKeys = (olderKey, newerKey) =>
+  Math.round((dayKeyToUtcMs(newerKey) - dayKeyToUtcMs(olderKey)) / MS_PER_DAY);
+
+/**
+ * Deterministic Streak Freeze calculation from attempt dates.
+ * Earns 1 freeze every 7 active days (max 2 banked) and automatically bridges a single missed day.
+ */
+export const computeStreakDetails = (attempts = [], today = new Date()) => {
+  const todayKey = toDayKey(today);
+  const sortedDays = Array.from(
+    new Set(
+      attempts
+        .map((a) => toDayKey(a.createdAt))
+        .filter((k) => Boolean(k) && (!todayKey || k <= todayKey))
+    )
+  ).sort();
+
+  if (sortedDays.length === 0) {
+    return {
+      streak: 0,
+      rawStreak: 0,
+      freezesAvailable: 0,
+      frozenDays: [],
+      freezeActiveNow: false,
+      activeDaysToNextFreeze: 7,
+    };
+  }
+
+  let streak = 1;
+  let freezes = 0;
+  let activeCount = 1;
+  const frozenDays = [];
+
+  for (let i = 1; i < sortedDays.length; i += 1) {
+    const prevKey = sortedDays[i - 1];
+    const currKey = sortedDays[i];
+    const gap = diffDayKeys(prevKey, currKey);
+
+    if (gap === 1) {
+      streak += 1;
+    } else if (gap === 2 && freezes > 0) {
+      freezes -= 1;
+      streak += 1;
+      frozenDays.push(addDaysToKey(prevKey, 1));
+    } else {
+      streak = 1;
+    }
+
+    activeCount += 1;
+    if (activeCount % 7 === 0 && freezes < MAX_STREAK_FREEZES) {
+      freezes += 1;
+    }
+  }
+
+  const lastKey = sortedDays[sortedDays.length - 1];
+  const gapToToday = todayKey ? diffDayKeys(lastKey, todayKey) : 0;
+  let freezeActiveNow = false;
+
+  if (gapToToday === 2 && freezes > 0) {
+    freezes -= 1;
+    frozenDays.push(addDaysToKey(lastKey, 1));
+    freezeActiveNow = true;
+  } else if (gapToToday > 1) {
+    streak = 0;
+  }
+
+  return {
+    streak,
+    rawStreak: computeDayStreak(attempts),
+    freezesAvailable: freezes,
+    frozenDays,
+    freezeActiveNow,
+    activeDaysToNextFreeze:
+      freezes >= MAX_STREAK_FREEZES ? 0 : 7 - (activeCount % 7),
+  };
+};
+
 export const getOverallStats = () => {
   const attempts = safeReadAttempts();
   const totalCorrect = attempts.reduce((sum, a) => sum + a.correct, 0);
@@ -146,11 +239,17 @@ export const getOverallStats = () => {
     byTopic.set(a.topicId, prev);
   });
 
+  const streakInfo = computeStreakDetails(attempts);
+
   return {
     totalAttempts: attempts.length,
     totalCorrect,
     totalIncorrect,
-    dayStreak: computeDayStreak(attempts),
+    dayStreak: streakInfo.streak,
+    streakFreezes: streakInfo.freezesAvailable,
+    frozenDays: streakInfo.frozenDays,
+    freezeActiveNow: streakInfo.freezeActiveNow,
+    activeDaysToNextFreeze: streakInfo.activeDaysToNextFreeze,
     accuracy: totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0,
     recentAttempts: attempts.slice(0, 5),
     topics: Array.from(byTopic.values()).map((entry) => {
