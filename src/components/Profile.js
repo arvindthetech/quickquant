@@ -14,9 +14,13 @@ import {
   clearRemoteProgress,
   computeDayStreak,
   fetchRemoteProgress,
+  getAttempts,
   getOverallStats,
 } from "../utils/progressStore";
+import { getGamificationSummary } from "../utils/gamification";
 import "./Profile.css";
+
+const LIVE_TOPICS = ALL_TOPICS.filter((t) => t.status === "live");
 
 const getLast7Days = (attempts = []) => {
   const activeSet = new Set(
@@ -52,6 +56,8 @@ const getLast7Days = (attempts = []) => {
 const Profile = ({
   user,
   authLoading,
+  remoteProgress = null,
+  onRemoteProgressChange = null,
   onLogout,
   onUserUpdate,
   darkMode,
@@ -62,8 +68,16 @@ const Profile = ({
   const [selectedAvatar, setSelectedAvatar] = useState(
     user?.avatar || DEFAULT_AVATAR_KEY
   );
-  const [progress, setProgress] = useState(() => getOverallStats());
-  const [progressSource, setProgressSource] = useState("local");
+  const [progress, setProgress] = useState(() => {
+    const local = getOverallStats();
+    if (remoteProgress && remoteProgress.totalAttempts >= local.totalAttempts) {
+      return remoteProgress;
+    }
+    return local;
+  });
+  const [progressSource, setProgressSource] = useState(
+    remoteProgress ? "cloud" : "local"
+  );
   const [profileData, setProfileData] = useState({
     name: user?.name || "",
     email: user?.email || "",
@@ -91,12 +105,27 @@ const Profile = ({
       if (active && remote) {
         setProgress(remote);
         setProgressSource("cloud");
+        if (typeof onRemoteProgressChange === "function") {
+          onRemoteProgressChange(remote);
+        }
       }
     });
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [onRemoteProgressChange, user]);
+
+  const localAttempts = useMemo(() => getAttempts(), [progress]);
+
+  const gamification = useMemo(
+    () =>
+      getGamificationSummary({
+        attempts: localAttempts,
+        overallStats: progress,
+        liveTopics: LIVE_TOPICS,
+      }),
+    [localAttempts, progress]
+  );
 
   const last7Days = useMemo(
     () => getLast7Days(progress.recentAttempts || []),
@@ -107,7 +136,7 @@ const Profile = ({
     if (!progress.topics || progress.topics.length === 0) return null;
     const sorted = [...progress.topics].sort((a, b) => a.accuracy - b.accuracy);
     const weakest = sorted[0];
-    const meta = ALL_TOPICS.find((t) => t.id === weakest.topicId && t.status === "live");
+    const meta = LIVE_TOPICS.find((t) => t.id === weakest.topicId);
     return meta ? { ...weakest, link: meta.link } : null;
   }, [progress.topics]);
 
@@ -162,6 +191,9 @@ const Profile = ({
     clearAttempts();
     const clearedRemote = await clearRemoteProgress();
     setProgress(getOverallStats());
+    if (typeof onRemoteProgressChange === "function") {
+      onRemoteProgressChange(null);
+    }
     toast.info(
       clearedRemote
         ? "Practice history cleared from your account."
@@ -171,6 +203,7 @@ const Profile = ({
 
   const localDayStreak = computeDayStreak(progress.recentAttempts || []);
   const displayStreak = progress.dayStreak ?? localDayStreak;
+  const { rank, badges, earnedBadgesCount, masteryByTopic } = gamification;
 
   return (
     <div className="profile-dashboard">
@@ -344,6 +377,24 @@ const Profile = ({
             : "Showing local browser progress (cloud sync connects when online)."}
         </p>
 
+        {/* Compact Rank & XP Progress */}
+        <div className="profile-rank-card tabular-nums">
+          <div className="profile-rank-head">
+            <span>
+              {rank.current.label} · {rank.totalXp} XP
+            </span>
+            <span className="profile-rank-next">
+              {rank.next ? `${rank.xpForNext} XP to ${rank.next.label}` : "Max rank"}
+            </span>
+          </div>
+          <div className="profile-rank-track" aria-hidden="true">
+            <div
+              className="profile-rank-fill"
+              style={{ width: `${rank.progressPct}%` }}
+            />
+          </div>
+        </div>
+
         <div className="profile-stats-grid tabular-nums">
           <div className="profile-stat-box">
             <div className="profile-stat-value">{progress.totalAttempts}</div>
@@ -377,6 +428,30 @@ const Profile = ({
           </div>
         </div>
 
+        {/* Compact Badges Grid */}
+        <div className="profile-badges-section">
+          <div className="profile-badges-head tabular-nums">
+            <span>Badges</span>
+            <span>
+              {earnedBadgesCount}/{badges.length} unlocked
+            </span>
+          </div>
+          <div className="profile-badge-grid">
+            {badges.map((badge) => (
+              <div
+                key={badge.id}
+                className={`profile-badge-item ${badge.earned ? "" : "locked"}`}
+                title={badge.desc}
+              >
+                <span className="profile-badge-icon" aria-hidden="true">
+                  {badge.icon}
+                </span>
+                <span className="profile-badge-title">{badge.title}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {recommendedTopic && (
           <div className="recommended-card">
             <div>
@@ -400,10 +475,18 @@ const Profile = ({
             {progress.topics.map((topic) => {
               const barTone =
                 topic.accuracy >= 80 ? "" : topic.accuracy >= 50 ? "mid" : "low";
+              const mastery = masteryByTopic[topic.topicId];
               return (
                 <div key={topic.topicId} className="topic-bar-row">
                   <div className="topic-bar-head tabular-nums">
-                    <span className="fw-bold">{topic.topicTitle}</span>
+                    <span className="topic-bar-title">
+                      <span className="fw-bold">{topic.topicTitle}</span>
+                      {mastery && (
+                        <span className={`mastery-pill ${mastery.tier}`}>
+                          {mastery.shortLabel}
+                        </span>
+                      )}
+                    </span>
                     <span className="text-muted">
                       {topic.attempts} runs · {topic.accuracy}%
                     </span>

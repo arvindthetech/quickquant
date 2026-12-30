@@ -50,6 +50,9 @@ export const saveAttempt = ({
   const existing = safeReadAttempts();
   const updated = [attempt, ...existing].slice(0, MAX_ATTEMPTS);
   safeWriteAttempts(updated);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("quickquant:progress-updated"));
+  }
   return attempt;
 };
 
@@ -60,6 +63,9 @@ export const clearAttempts = () => {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
     // Ignore storage errors
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("quickquant:progress-updated"));
   }
 };
 

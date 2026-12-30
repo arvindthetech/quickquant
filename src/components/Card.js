@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
-const Card = ({ title, link, icon, stats = null, darkMode }) => {
+const Card = ({ title, link, icon, stats = null, mastery = null, darkMode }) => {
   const barClass =
     stats && stats.accuracy >= 80
       ? ""
@@ -22,7 +22,17 @@ const Card = ({ title, link, icon, stats = null, darkMode }) => {
             <span className="card-icon-wrap" aria-hidden="true">
               <span className="material-icons">{icon}</span>
             </span>
-            <ArrowRight size={18} className="card-arrow" aria-hidden="true" />
+            <div className="card-top-right">
+              {mastery && (
+                <span
+                  className={`mastery-pill ${mastery.tier}`}
+                  title={`${mastery.label} mastery`}
+                >
+                  {mastery.shortLabel}
+                </span>
+              )}
+              <ArrowRight size={18} className="card-arrow" aria-hidden="true" />
+            </div>
           </div>
 
           <h5 className="card-title">{title}</h5>

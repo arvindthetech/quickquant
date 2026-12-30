@@ -642,6 +642,43 @@
   border-color: var(--danger-color);
 }
 
+/* Compact Quiz Reward Row */
+.quiz-reward-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.reward-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--primary-soft);
+  color: var(--primary-color);
+}
+
+.reward-pill.pb {
+  background-color: var(--success-soft);
+  color: var(--success-color);
+}
+
+.reward-pill.badge {
+  background-color: var(--accent-soft);
+  color: var(--accent-color);
+}
+
+.reward-pill.pace {
+  background-color: var(--surface-muted);
+  color: var(--muted-text-color);
+}
+
 /* Mobile: remove heavy box-in-box feel */
 @media (max-width: 640px) {
   .quiz-page {

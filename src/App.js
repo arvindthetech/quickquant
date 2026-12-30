@@ -12,7 +12,10 @@ import apiClient, {
   setAuthToken,
 } from "./api/client";
 import { COMING_SOON_TOPICS, searchTopics } from "./data/topics";
-import { syncLocalProgressToBackend } from "./utils/progressStore";
+import {
+  fetchRemoteProgress,
+  syncLocalProgressToBackend,
+} from "./utils/progressStore";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import ComingSoon from "./components/ComingSoon";
@@ -59,6 +62,7 @@ const RouteFallback = () => (
 const App = () => {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(() => Boolean(getAuthToken()));
+  const [remoteProgress, setRemoteProgress] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [darkMode, setDarkMode] = useState(() => {
@@ -82,6 +86,7 @@ const App = () => {
     const token = getAuthToken();
     if (!token) {
       setUser(null);
+      setRemoteProgress(null);
       setAuthLoading(false);
       return;
     }
@@ -89,10 +94,14 @@ const App = () => {
     try {
       const response = await apiClient.get("/api/auth/me");
       setUser(response.data);
+      fetchRemoteProgress().then((remote) => {
+        if (remote) setRemoteProgress(remote);
+      });
     } catch (err) {
       console.error("Failed to fetch user details", err);
       clearAuthToken();
       setUser(null);
+      setRemoteProgress(null);
     } finally {
       setAuthLoading(false);
     }
@@ -110,7 +119,9 @@ const App = () => {
     } else {
       fetchUserDetails();
     }
-    syncLocalProgressToBackend();
+    syncLocalProgressToBackend().then((remote) => {
+      if (remote) setRemoteProgress(remote);
+    });
   };
 
   const handleUserUpdate = (updatedUser) => {
@@ -120,6 +131,7 @@ const App = () => {
   const handleLogout = () => {
     clearAuthToken();
     setUser(null);
+    setRemoteProgress(null);
   };
 
   const toggleDarkMode = () => {
@@ -153,7 +165,13 @@ const App = () => {
               <Routes>
                 <Route
                   path="/"
-                  element={<HomeView user={user} darkMode={darkMode} />}
+                  element={
+                    <HomeView
+                      user={user}
+                      remoteProgress={remoteProgress}
+                      darkMode={darkMode}
+                    />
+                  }
                 />
                 <Route path="/auth" element={<Auth onAuthSuccess={handleAuthSuccess} />} />
                 <Route path="/tables" element={<Table darkMode={darkMode} />} />
@@ -178,6 +196,8 @@ const App = () => {
                     <Profile
                       user={user}
                       authLoading={authLoading}
+                      remoteProgress={remoteProgress}
+                      onRemoteProgressChange={setRemoteProgress}
                       onLogout={handleLogout}
                       onUserUpdate={handleUserUpdate}
                       darkMode={darkMode}

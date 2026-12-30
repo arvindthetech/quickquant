@@ -20,10 +20,14 @@ import {
 import { normalizeRange } from "../utils/quizHelpers";
 import { getMaxUniqueQuestions } from "../utils/quizGenerators";
 import {
+  getAttempts,
+  getOverallStats,
   getTopicStats,
   saveAttempt,
   syncAttemptToBackend,
 } from "../utils/progressStore";
+import { ALL_TOPICS } from "../data/topics";
+import { computeAttemptXp, computeBadges } from "../utils/gamification";
 import RangeExplorer from "./RangeExplorer";
 import "./QuizPage.css";
 
@@ -127,6 +131,7 @@ const QuizEngine = ({
   const [isQuizActive, setIsQuizActive] = useState(false);
   const [isQuizEnded, setIsQuizEnded] = useState(false);
   const [isRetryRun, setIsRetryRun] = useState(false);
+  const [runRewards, setRunRewards] = useState(null);
   const [topicStats, setTopicStats] = useState(() => getTopicStats(topicId));
   const [mistakes, setMistakes] = useState([]);
   const [showMistakes, setShowMistakes] = useState(true);
@@ -246,7 +251,21 @@ const QuizEngine = ({
       setShowMistakes(true);
 
       // Do not save retry-mistakes sessions into overall stats so bestTime stays honest.
-      if (!isRetryRef.current && finalScore.correct + finalScore.incorrect > 0) {
+      const answered = finalScore.correct + finalScore.incorrect;
+      if (!isRetryRef.current && answered > 0) {
+        const prevStats = getTopicStats(topicId);
+        const prevEarned = new Set(
+          computeBadges({
+            attempts: getAttempts(),
+            overallStats: getOverallStats(),
+            liveTopicIds: ALL_TOPICS.filter((t) => t.status === "live").map(
+              (t) => t.id
+            ),
+          })
+            .filter((b) => b.earned)
+            .map((b) => b.id)
+        );
+
         const saved = saveAttempt({
           topicId,
           topicTitle: heading,
@@ -256,8 +275,32 @@ const QuizEngine = ({
           totalQuestions: questions.length || effectiveCount,
           elapsedSeconds: totalElapsed,
         });
+
+        const isNewPb =
+          finalScore.correct > 0 &&
+          prevStats?.bestTimeSeconds !== null &&
+          prevStats?.bestTimeSeconds !== undefined &&
+          totalElapsed < prevStats.bestTimeSeconds;
+
+        const newBadges = computeBadges({
+          attempts: getAttempts(),
+          overallStats: getOverallStats(),
+          liveTopicIds: ALL_TOPICS.filter((t) => t.status === "live").map(
+            (t) => t.id
+          ),
+        }).filter((b) => b.earned && !prevEarned.has(b.id));
+
+        setRunRewards({
+          xp: computeAttemptXp(saved),
+          pace: answered > 0 ? (totalElapsed / answered).toFixed(1) : null,
+          isNewPb,
+          newBadges,
+        });
+
         setTopicStats(getTopicStats(topicId));
         syncAttemptToBackend(saved);
+      } else {
+        setRunRewards(null);
       }
     },
     [
@@ -281,6 +324,7 @@ const QuizEngine = ({
       startTimeRef.current = Date.now();
       lastAnsweredAtRef.current = null;
       setIsRetryRun(retry);
+      setRunRewards(null);
       setQuestions(questionList);
       setScore({ correct: 0, incorrect: 0 });
       setStreak(0);
@@ -861,6 +905,22 @@ const QuizEngine = ({
                     ? "Solid run — keep pushing!"
                     : "Warm-up complete — review tips below!"}
                 </h3>
+                {runRewards && !isRetryRun && (
+                  <div className="quiz-reward-row tabular-nums">
+                    <span className="reward-pill">+{runRewards.xp} XP</span>
+                    {runRewards.pace && (
+                      <span className="reward-pill pace">{runRewards.pace}s/Q</span>
+                    )}
+                    {runRewards.isNewPb && (
+                      <span className="reward-pill pb">NEW PB</span>
+                    )}
+                    {runRewards.newBadges.map((b) => (
+                      <span key={b.id} className="reward-pill badge">
+                        {b.icon} {b.title}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {isRetryRun && (
                   <span className="hero-pill">
                     Retry practice — Best Time & run count unchanged

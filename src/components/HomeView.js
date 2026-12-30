@@ -1,26 +1,73 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, ChevronUp, Flame, Play, RotateCcw, Target, Zap } from "lucide-react";
+import {
+  Award,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Circle,
+  Flame,
+  Play,
+  RotateCcw,
+  Target,
+  Zap,
+} from "lucide-react";
 import { ALL_TOPICS, TOPIC_CATEGORIES } from "../data/topics";
-import { getOverallStats } from "../utils/progressStore";
+import { getAttempts, getOverallStats } from "../utils/progressStore";
+import { getGamificationSummary } from "../utils/gamification";
 import { Tabs, TabPanel } from "./Tabs";
 import Card from "./Card";
 
-const HomeView = ({ user, darkMode }) => {
-  const [expandedRoadmaps, setExpandedRoadmaps] = useState({});
+const LIVE_TOPICS = ALL_TOPICS.filter((t) => t.status === "live");
 
-  const stats = useMemo(() => getOverallStats(), []);
+const HomeView = ({ user, remoteProgress = null, darkMode }) => {
+  const [expandedRoadmaps, setExpandedRoadmaps] = useState({});
+  const [questsOpen, setQuestsOpen] = useState(false);
+  const [localVersion, setLocalVersion] = useState(0);
+
+  useEffect(() => {
+    const onUpdate = () => setLocalVersion((v) => v + 1);
+    window.addEventListener("quickquant:progress-updated", onUpdate);
+    return () =>
+      window.removeEventListener("quickquant:progress-updated", onUpdate);
+  }, []);
+
+  const localStats = useMemo(() => getOverallStats(), [localVersion]);
+  const attempts = useMemo(() => getAttempts(), [localVersion]);
+
+  // Prefer cloud summary when signed in on a fresh device (or when cloud has more runs).
+  const stats = useMemo(() => {
+    if (
+      remoteProgress &&
+      remoteProgress.totalAttempts >= localStats.totalAttempts &&
+      remoteProgress.totalAttempts > 0
+    ) {
+      return remoteProgress;
+    }
+    return localStats;
+  }, [localStats, remoteProgress]);
+
+  const gamification = useMemo(
+    () =>
+      getGamificationSummary({
+        attempts,
+        overallStats: stats,
+        liveTopics: LIVE_TOPICS,
+      }),
+    [attempts, stats]
+  );
+
   const statsByTopic = useMemo(() => {
     const map = {};
-    stats.topics.forEach((entry) => {
+    (stats.topics || []).forEach((entry) => {
       map[entry.topicId] = entry;
     });
     return map;
   }, [stats]);
 
-  const lastAttempt = stats.recentAttempts[0];
+  const lastAttempt = (stats.recentAttempts || [])[0];
   const lastTopic = lastAttempt
-    ? ALL_TOPICS.find((t) => t.id === lastAttempt.topicId && t.status === "live")
+    ? LIVE_TOPICS.find((t) => t.id === lastAttempt.topicId)
     : null;
 
   const toggleRoadmap = (categoryId) => {
@@ -31,47 +78,105 @@ const HomeView = ({ user, darkMode }) => {
   };
 
   const firstName = user?.name ? user.name.trim().split(/\s+/)[0] : null;
+  const { rank, dailyGoal, quests, masteryByTopic } = gamification;
 
   return (
     <>
-      <section className="home-hero" aria-label="Quick start">
-        <div className="home-hero-copy">
-          <div className="home-hero-pills">
-            {stats.dayStreak > 0 ? (
-              <span className="hero-pill streak tabular-nums">
-                <Flame size={13} /> {stats.dayStreak}-day streak
-              </span>
-            ) : (
-              <span className="hero-pill">
-                <Zap size={13} /> SSC · Banking · Railways
-              </span>
-            )}
-            {stats.totalAttempts > 0 && (
-              <span className="hero-pill accuracy tabular-nums">
-                <Target size={13} /> {stats.accuracy}% accuracy · {stats.totalAttempts} runs
-              </span>
+      <section className="home-hero home-hero-stack" aria-label="Quick start">
+        <div className="home-hero-main">
+          <div className="home-hero-copy">
+            <div className="home-hero-pills">
+              {stats.dayStreak > 0 ? (
+                <span className="hero-pill streak tabular-nums">
+                  <Flame size={13} /> {stats.dayStreak}-day streak
+                </span>
+              ) : (
+                <span className="hero-pill">
+                  <Zap size={13} /> SSC · Banking · Railways
+                </span>
+              )}
+              {stats.totalAttempts > 0 && (
+                <span className="hero-pill accuracy tabular-nums">
+                  <Target size={13} /> {stats.accuracy}% accuracy · {stats.totalAttempts} runs
+                </span>
+              )}
+            </div>
+            <h2 className="home-hero-title">
+              {firstName
+                ? `Ready to sharpen your speed, ${firstName}?`
+                : "Build exam calculation speed."}
+            </h2>
+            <p className="home-hero-desc">
+              Short interactive drills, shortcut tips, and instant feedback designed for fast recall.
+            </p>
+          </div>
+
+          <div className="home-hero-actions">
+            <Link to="/speed-challenge" className="qq-btn qq-btn-accent">
+              <Play size={16} /> 2-Min Sprint
+            </Link>
+            {lastTopic && (
+              <Link to={lastTopic.link} className="qq-btn qq-btn-ghost">
+                <RotateCcw size={16} /> {lastTopic.title}
+              </Link>
             )}
           </div>
-          <h2 className="home-hero-title">
-            {firstName
-              ? `Ready to sharpen your speed, ${firstName}?`
-              : "Build exam calculation speed."}
-          </h2>
-          <p className="home-hero-desc">
-            Short interactive drills, shortcut tips, and instant feedback designed for fast recall.
-          </p>
         </div>
 
-        <div className="home-hero-actions">
-          <Link to="/speed-challenge" className="qq-btn qq-btn-accent">
-            <Play size={16} /> 2-Min Sprint
-          </Link>
-          {lastTopic && (
-            <Link to={lastTopic.link} className="qq-btn qq-btn-ghost">
-              <RotateCcw size={16} /> {lastTopic.title}
-            </Link>
-          )}
+        {/* Compact Daily Goal + Rank + Collapsible Quests Strip */}
+        <div className="hero-goal-strip">
+          <span className="hero-rank-pill tabular-nums" title={rank.next ? `${rank.xpForNext} XP to ${rank.next.label}` : "Max rank reached"}>
+            <Award size={14} /> {rank.current.label} · {rank.totalXp} XP
+          </span>
+
+          <div className="daily-goal-wrap tabular-nums">
+            <span className="daily-goal-lbl">
+              {dailyGoal.reached
+                ? `Goal hit (${dailyGoal.done}/${dailyGoal.target})`
+                : `Today ${dailyGoal.done}/${dailyGoal.target} Qs`}
+            </span>
+            <div className="daily-goal-track" aria-hidden="true">
+              <div
+                className={`daily-goal-fill ${dailyGoal.reached ? "done" : ""}`}
+                style={{ width: `${dailyGoal.pct}%` }}
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="quest-toggle-btn tabular-nums"
+            onClick={() => setQuestsOpen((prev) => !prev)}
+            aria-expanded={questsOpen}
+          >
+            Quests {quests.completedCount}/{quests.totalCount}
+            {questsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
         </div>
+
+        {questsOpen && (
+          <div className="quest-list" aria-label="Daily quests">
+            {quests.items.map((quest) => (
+              <Link
+                key={quest.id}
+                to={quest.link}
+                className={`quest-row ${quest.done ? "done" : ""}`}
+              >
+                <span className="quest-row-left">
+                  {quest.done ? (
+                    <CheckCircle2 size={15} className="quest-check" />
+                  ) : (
+                    <Circle size={15} className="quest-circle" />
+                  )}
+                  <span>{quest.label}</span>
+                </span>
+                <span className="quest-progress tabular-nums">
+                  {quest.progressLabel}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       <Tabs>
@@ -95,6 +200,7 @@ const HomeView = ({ user, darkMode }) => {
                       link={topic.link}
                       icon={topic.icon}
                       stats={statsByTopic[topic.id] || null}
+                      mastery={masteryByTopic[topic.id] || null}
                       darkMode={darkMode}
                     />
                   ))}

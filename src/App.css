@@ -386,12 +386,237 @@ h1, h2, h3 {
   }
 }
 
+/* Mastery Medal Pill (Cards & Profile) */
+.card-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mastery-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  line-height: 1.25;
+}
+
+.mastery-pill.bronze {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.mastery-pill.silver {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.mastery-pill.gold {
+  background-color: #fde68a;
+  color: #854d0e;
+}
+
+.mastery-pill.diamond {
+  background-color: #cffafe;
+  color: #0e7490;
+}
+
+.dark-mode .mastery-pill.bronze {
+  background-color: rgba(217, 119, 6, 0.22);
+  color: #fbbf24;
+}
+
+.dark-mode .mastery-pill.silver {
+  background-color: rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
+}
+
+.dark-mode .mastery-pill.gold {
+  background-color: rgba(234, 179, 8, 0.24);
+  color: #fde047;
+}
+
+.dark-mode .mastery-pill.diamond {
+  background-color: rgba(34, 211, 238, 0.2);
+  color: #67e8f9;
+}
+
+/* Home Hero Compact Gamification Strip */
+.home-hero-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.home-hero-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+}
+
+.hero-goal-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--border-color);
+}
+
+.hero-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--primary-soft);
+  color: var(--primary-color);
+  white-space: nowrap;
+}
+
+.daily-goal-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 170px;
+}
+
+.daily-goal-lbl {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted-text-color);
+  white-space: nowrap;
+}
+
+.daily-goal-track {
+  flex: 1;
+  max-width: 220px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--surface-muted);
+  overflow: hidden;
+}
+
+.daily-goal-fill {
+  height: 100%;
+  background-color: var(--primary-color);
+  border-radius: var(--radius-pill);
+  transition: width 0.3s ease;
+}
+
+.daily-goal-fill.done {
+  background-color: var(--success-color);
+}
+
+.quest-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--surface-muted);
+  color: var(--text-color);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.quest-toggle-btn:hover {
+  background-color: var(--button-hover-color);
+  transform: translateY(-1px);
+}
+
+.quest-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.quest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--surface-muted);
+  color: var(--text-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.quest-row:hover {
+  border-color: var(--primary-color);
+  color: var(--text-color);
+}
+
+.quest-row.done {
+  background-color: var(--success-soft);
+  border-color: var(--success-color);
+}
+
+.quest-row-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.quest-row-left span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quest-check {
+  color: var(--success-color);
+  flex-shrink: 0;
+}
+
+.quest-circle {
+  color: var(--muted-text-color);
+  flex-shrink: 0;
+}
+
+.quest-progress {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--muted-text-color);
+  flex-shrink: 0;
+}
+
+.quest-row.done .quest-progress {
+  color: var(--success-color);
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .home-hero {
     flex-direction: column;
     align-items: stretch;
     padding: 16px;
+  }
+
+  .home-hero-main {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
   }
 
   .home-hero-title {
@@ -406,11 +631,29 @@ h1, h2, h3 {
     flex: 1;
   }
 
+  .daily-goal-wrap {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .daily-goal-track {
+    max-width: none;
+  }
+
+  .quest-list {
+    grid-template-columns: 1fr;
+  }
+
   .card-body {
     padding: 0.95rem 0.85rem;
   }
 
   .card-title {
     font-size: 0.9rem;
+  }
+
+  .mastery-pill {
+    font-size: 0.6rem;
+    padding: 1px 6px;
   }
 }

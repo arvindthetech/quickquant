@@ -12,14 +12,21 @@ import {
   generateSubtractionQuestions,
 } from "../utils/quizGenerators";
 import {
+  getAttempts,
+  getOverallStats,
   getTopicStats,
   saveAttempt,
   syncAttemptToBackend,
 } from "../utils/progressStore";
+import { ALL_TOPICS } from "../data/topics";
+import { computeAttemptXp, computeBadges } from "../utils/gamification";
 import "./QuizPage.css";
 
 const CHALLENGE_SECONDS = 120;
 const RECENT_WINDOW = 25;
+const LIVE_TOPIC_IDS = ALL_TOPICS.filter((t) => t.status === "live").map(
+  (t) => t.id
+);
 
 const pickFreshChallengeQuestion = (recentKeys) => {
   const generators = [
@@ -60,6 +67,7 @@ const SpeedChallenge = () => {
   const [mistakes, setMistakes] = useState([]);
   const [stats, setStats] = useState(() => getTopicStats("speed-challenge"));
   const [liveStatus, setLiveStatus] = useState("");
+  const [runRewards, setRunRewards] = useState(null);
 
   const scoreRef = useRef({ correct: 0, incorrect: 0 });
   const streakRef = useRef(0);
@@ -93,16 +101,45 @@ const SpeedChallenge = () => {
         )
       : CHALLENGE_SECONDS;
 
-    if (finalScore.correct + finalScore.incorrect > 0) {
+    const answered = finalScore.correct + finalScore.incorrect;
+    if (answered > 0) {
+      const prevAttempts = getAttempts();
+      const prevBestCorrect = prevAttempts
+        .filter((a) => a.topicId === "speed-challenge")
+        .reduce((max, a) => Math.max(max, a.correct || 0), 0);
+      const prevEarned = new Set(
+        computeBadges({
+          attempts: prevAttempts,
+          overallStats: getOverallStats(),
+          liveTopicIds: LIVE_TOPIC_IDS,
+        })
+          .filter((b) => b.earned)
+          .map((b) => b.id)
+      );
+
       const saved = saveAttempt({
         topicId: "speed-challenge",
         topicTitle: "2-Min Speed Challenge",
         difficulty: "sprint",
         correct: finalScore.correct,
         incorrect: finalScore.incorrect,
-        totalQuestions: finalScore.correct + finalScore.incorrect,
+        totalQuestions: answered,
         elapsedSeconds: elapsed,
       });
+
+      const newBadges = computeBadges({
+        attempts: getAttempts(),
+        overallStats: getOverallStats(),
+        liveTopicIds: LIVE_TOPIC_IDS,
+      }).filter((b) => b.earned && !prevEarned.has(b.id));
+
+      setRunRewards({
+        xp: computeAttemptXp(saved),
+        isNewPb: finalScore.correct > 0 && finalScore.correct > prevBestCorrect,
+        pace: answered > 0 ? (elapsed / answered).toFixed(1) : null,
+        newBadges,
+      });
+
       setStats(getTopicStats("speed-challenge"));
       syncAttemptToBackend(saved);
     }
@@ -143,6 +180,7 @@ const SpeedChallenge = () => {
     setMistakes([]);
     setSelectedOption(null);
     setLiveStatus("");
+    setRunRewards(null);
     setTimeLeft(CHALLENGE_SECONDS);
     setCurrentQuestion(pickFreshChallengeQuestion(recentKeysRef.current));
     setQuestionSeq(1);
@@ -327,6 +365,22 @@ const SpeedChallenge = () => {
               <div className="score-ring-label">Accuracy</div>
             </div>
             <h3 className="quiz-end-heading">⏱ Time's Up!</h3>
+            {runRewards && (
+              <div className="quiz-reward-row tabular-nums">
+                <span className="reward-pill">+{runRewards.xp} XP</span>
+                {runRewards.pace && (
+                  <span className="reward-pill pace">{runRewards.pace}s/Q</span>
+                )}
+                {runRewards.isNewPb && (
+                  <span className="reward-pill pb">NEW PB</span>
+                )}
+                {runRewards.newBadges.map((b) => (
+                  <span key={b.id} className="reward-pill badge">
+                    {b.icon} {b.title}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="quiz-result-grid tabular-nums">

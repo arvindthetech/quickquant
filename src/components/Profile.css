@@ -353,7 +353,107 @@
 .topic-bar-head {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   font-size: 0.88rem;
+}
+
+.topic-bar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Rank Progress Bar */
+.profile-rank-card {
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--primary-soft);
+}
+
+.profile-rank-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--primary-color);
+}
+
+.profile-rank-next {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted-text-color);
+}
+
+.profile-rank-track {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--surface-color);
+  overflow: hidden;
+}
+
+.profile-rank-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--primary-color);
+  transition: width 0.3s ease;
+}
+
+/* Badges Grid */
+.profile-badges-section {
+  margin-bottom: 16px;
+}
+
+.profile-badges-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--muted-text-color);
+}
+
+.profile-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.profile-badge-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--surface-muted);
+  color: var(--text-color);
+}
+
+.profile-badge-item.locked {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.profile-badge-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.profile-badge-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 @media (max-width: 820px) {
@@ -364,5 +464,9 @@
   .profile-card,
   .profile-progress-panel {
     padding: 18px;
+  }
+
+  .profile-badge-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
