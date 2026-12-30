@@ -9,9 +9,9 @@ const buildSquareItems = ({ start, end }) =>
   });
 
 const DIFFICULTIES = [
-  { value: "easy", label: "Easy (1-20)" },
+  { value: "easy", label: "Easy (2-20)" },
   { value: "medium", label: "Medium (20-40)" },
-  { value: "hard", label: "Hard (1-40 with operations)" },
+  { value: "hard", label: "Hard (2-40 with operations)" },
 ];
 
 const Squares = () => (

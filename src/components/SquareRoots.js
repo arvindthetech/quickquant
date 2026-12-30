@@ -9,8 +9,8 @@ const buildSquareRootItems = ({ start, end }) =>
   });
 
 const DIFFICULTIES = [
-  { value: "level1", label: "Level 1 (Perfect Squares)" },
-  { value: "level2", label: "Level 2 (Integer Non-Perfect Squares)" },
+  { value: "level1", label: "Level 1 (Perfect Squares 2²–10²)" },
+  { value: "level2", label: "Level 2 (Non-Perfect 2–20)" },
 ];
 
 const SquareRoots = () => (

@@ -9,8 +9,8 @@ const buildCubeRootItems = ({ start, end }) =>
   });
 
 const DIFFICULTIES = [
-  { value: "level1", label: "Level 1 (Perfect Cubes)" },
-  { value: "level2", label: "Level 2 (Non-Perfect Cubes up to 20)" },
+  { value: "level1", label: "Level 1 (Perfect Cubes 2³–10³)" },
+  { value: "level2", label: "Level 2 (Non-Perfect 2–20)" },
 ];
 
 const CubeRoots = () => (

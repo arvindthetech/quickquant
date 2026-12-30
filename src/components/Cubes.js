@@ -9,8 +9,8 @@ const buildCubeItems = ({ start, end }) =>
   });
 
 const DIFFICULTIES = [
-  { value: "level1", label: "Level 1 (1-10)" },
-  { value: "level2", label: "Level 2 (1-20)" },
+  { value: "level1", label: "Level 1 (2-10)" },
+  { value: "level2", label: "Level 2 (2-20)" },
 ];
 
 const Cubes = () => (

@@ -8,6 +8,8 @@ import {
 const LEARNING_ITEMS = FRACTION_PERCENT_PAIRS.map((pair) => ({
   key: pair.fraction,
   title: `${pair.fraction} = ${pair.percent}`,
+  subtitle:
+    pair.mixedPercent !== pair.percent ? pair.mixedPercent : undefined,
 }));
 
 const DIFFICULTIES = [
@@ -23,7 +25,7 @@ const Fractions = () => (
     pageClassName="fractions-page"
     difficulties={DIFFICULTIES}
     learningItems={LEARNING_ITEMS}
-    learningColClassName="col-6 col-md-3 mb-3"
+    learningColClassName="col-6 col-md-3"
     generateQuestions={generateFractionPercentQuestions}
   />
 );

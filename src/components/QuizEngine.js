@@ -18,6 +18,7 @@ import {
   Target,
 } from "lucide-react";
 import { normalizeRange } from "../utils/quizHelpers";
+import { getMaxUniqueQuestions } from "../utils/quizGenerators";
 import {
   getTopicStats,
   saveAttempt,
@@ -27,7 +28,7 @@ import RangeExplorer from "./RangeExplorer";
 import "./QuizPage.css";
 
 const DEFAULT_QUESTION_COUNT = 10;
-const QUESTION_COUNT_OPTIONS = [10, 20, 30];
+const BASE_COUNT_OPTIONS = [10, 20, 30];
 const SPEED_OPTIONS = [
   { id: "normal", label: "Normal", delay: 800 },
   { id: "fast", label: "Fast", delay: 300 },
@@ -107,9 +108,9 @@ const QuizEngine = ({
     }
   });
 
-  // Learning mode interactive state
+  // Learning mode state
   const [learnQuery, setLearnQuery] = useState("");
-  const [learnView, setLearnView] = useState("grid"); // 'grid' | 'flashcard'
+  const [learnView, setLearnView] = useState("grid");
   const [onlyPinned, setOnlyPinned] = useState(false);
   const [pinnedKeys, setPinnedKeys] = useState(() => readPinned(topicId));
   const [flashIndex, setFlashIndex] = useState(0);
@@ -125,13 +126,56 @@ const QuizEngine = ({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isQuizActive, setIsQuizActive] = useState(false);
   const [isQuizEnded, setIsQuizEnded] = useState(false);
+  const [isRetryRun, setIsRetryRun] = useState(false);
   const [topicStats, setTopicStats] = useState(() => getTopicStats(topicId));
   const [mistakes, setMistakes] = useState([]);
   const [showMistakes, setShowMistakes] = useState(true);
+  const [liveStatus, setLiveStatus] = useState("");
 
   const startTimeRef = useRef(null);
+  const lastAnsweredAtRef = useRef(null);
   const advanceTimerRef = useRef(null);
   const scoreRef = useRef({ correct: 0, incorrect: 0 });
+  const streakRef = useRef(0);
+  const bestStreakRef = useRef(0);
+  const isRetryRef = useRef(false);
+
+  const effectiveQuizRange = useMemo(
+    () =>
+      rangeConfig
+        ? normalizeRange(range.start, range.end, rangeConfig.min, rangeConfig.max)
+        : null,
+    [range.end, range.start, rangeConfig]
+  );
+
+  const maxUnique = useMemo(
+    () =>
+      getMaxUniqueQuestions(
+        topicId,
+        difficulty,
+        useRangeForQuiz ? effectiveQuizRange : null
+      ),
+    [difficulty, effectiveQuizRange, topicId, useRangeForQuiz]
+  );
+
+  const countOptions = useMemo(() => {
+    if (maxUnique === null) return BASE_COUNT_OPTIONS;
+    const within = BASE_COUNT_OPTIONS.filter((n) => n <= maxUnique);
+    if (!within.includes(maxUnique)) within.push(maxUnique);
+    return within.sort((a, b) => a - b);
+  }, [maxUnique]);
+
+  const effectiveCount = useMemo(() => {
+    if (maxUnique === null) return selectedCount;
+    return Math.min(selectedCount, maxUnique);
+  }, [maxUnique, selectedCount]);
+
+  // Auto-cap selectedCount whenever difficulty or range reduces the unique pool
+  useEffect(() => {
+    if (maxUnique !== null && selectedCount > maxUnique) {
+      setSelectedCount(maxUnique);
+    }
+  }, [maxUnique, selectedCount]);
 
   const clearAdvanceTimer = useCallback(() => {
     if (advanceTimerRef.current) {
@@ -159,17 +203,11 @@ const QuizEngine = ({
   }, [isQuizActive]);
 
   const allLearningItems = useMemo(() => {
-    if (hasRangeLearning) {
-      const safe = normalizeRange(
-        range.start,
-        range.end,
-        rangeConfig.min,
-        rangeConfig.max
-      );
-      return buildLearningItems(safe);
+    if (hasRangeLearning && effectiveQuizRange) {
+      return buildLearningItems(effectiveQuizRange);
     }
     return learningItems || [];
-  }, [buildLearningItems, hasRangeLearning, learningItems, range.end, range.start, rangeConfig]);
+  }, [buildLearningItems, effectiveQuizRange, hasRangeLearning, learningItems]);
 
   const filteredLearningItems = useMemo(() => {
     const q = learnQuery.trim().toLowerCase();
@@ -198,22 +236,24 @@ const QuizEngine = ({
   const finishQuiz = useCallback(
     (finalScore = scoreRef.current) => {
       clearAdvanceTimer();
+      const endTs = lastAnsweredAtRef.current || Date.now();
       const totalElapsed = startTimeRef.current
-        ? Math.floor((Date.now() - startTimeRef.current) / 1000)
+        ? Math.max(0, Math.floor((endTs - startTimeRef.current) / 1000))
         : 0;
       setElapsedSeconds(totalElapsed);
       setIsQuizActive(false);
       setIsQuizEnded(true);
       setShowMistakes(true);
 
-      if (finalScore.correct + finalScore.incorrect > 0) {
+      // Do not save retry-mistakes sessions into overall stats so bestTime stays honest.
+      if (!isRetryRef.current && finalScore.correct + finalScore.incorrect > 0) {
         const saved = saveAttempt({
           topicId,
           topicTitle: heading,
           difficulty: useRangeForQuiz ? "range" : difficulty,
           correct: finalScore.correct,
           incorrect: finalScore.incorrect,
-          totalQuestions: questions.length || selectedCount,
+          totalQuestions: questions.length || effectiveCount,
           elapsedSeconds: totalElapsed,
         });
         setTopicStats(getTopicStats(topicId));
@@ -223,19 +263,24 @@ const QuizEngine = ({
     [
       clearAdvanceTimer,
       difficulty,
+      effectiveCount,
       heading,
       questions.length,
-      selectedCount,
       topicId,
       useRangeForQuiz,
     ]
   );
 
   const launchQuestions = useCallback(
-    (questionList) => {
+    (questionList, retry = false) => {
       clearAdvanceTimer();
       scoreRef.current = { correct: 0, incorrect: 0 };
+      streakRef.current = 0;
+      bestStreakRef.current = 0;
+      isRetryRef.current = retry;
       startTimeRef.current = Date.now();
+      lastAnsweredAtRef.current = null;
+      setIsRetryRun(retry);
       setQuestions(questionList);
       setScore({ correct: 0, incorrect: 0 });
       setStreak(0);
@@ -244,6 +289,7 @@ const QuizEngine = ({
       setSelectedOption(null);
       setCurrentQuestionIndex(0);
       setElapsedSeconds(0);
+      setLiveStatus("");
       setIsQuizEnded(false);
       setIsQuizActive(true);
     },
@@ -251,34 +297,29 @@ const QuizEngine = ({
   );
 
   const startQuiz = useCallback(() => {
-    const effectiveRange = rangeConfig
-      ? normalizeRange(range.start, range.end, rangeConfig.min, rangeConfig.max)
-      : null;
-
-    if (rangeConfig && useRangeForQuiz && effectiveRange) {
-      setRange(effectiveRange);
+    if (rangeConfig && useRangeForQuiz && effectiveQuizRange) {
+      setRange(effectiveQuizRange);
     }
 
     const generated = useRangeForQuiz
-      ? generateQuestions(effectiveRange, selectedCount)
-      : generateQuestions(difficulty, selectedCount);
+      ? generateQuestions(effectiveQuizRange, effectiveCount)
+      : generateQuestions(difficulty, effectiveCount);
 
-    launchQuestions(generated);
+    launchQuestions(generated, false);
   }, [
     difficulty,
+    effectiveCount,
+    effectiveQuizRange,
     generateQuestions,
     launchQuestions,
-    range.end,
-    range.start,
     rangeConfig,
-    selectedCount,
     useRangeForQuiz,
   ]);
 
   const retryMistakes = () => {
     const retryList = mistakes.map((m) => m.rawQuestion).filter(Boolean);
     if (retryList.length > 0) {
-      launchQuestions(retryList);
+      launchQuestions(retryList, true);
     }
   };
 
@@ -289,6 +330,7 @@ const QuizEngine = ({
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
       setSelectedOption(null);
+      setLiveStatus("");
     } else {
       finishQuiz(scoreRef.current);
     }
@@ -307,14 +349,21 @@ const QuizEngine = ({
       scoreRef.current = nextScore;
       setScore(nextScore);
 
+      if (currentQuestionIndex === questions.length - 1) {
+        lastAnsweredAtRef.current = Date.now();
+      }
+
       if (isCorrect) {
-        setStreak((prev) => {
-          const next = prev + 1;
-          setBestStreak((best) => Math.max(best, next));
-          return next;
-        });
+        const nextStreak = streakRef.current + 1;
+        streakRef.current = nextStreak;
+        bestStreakRef.current = Math.max(bestStreakRef.current, nextStreak);
+        setStreak(nextStreak);
+        setBestStreak(bestStreakRef.current);
+        setLiveStatus("Correct!");
       } else {
+        streakRef.current = 0;
         setStreak(0);
+        setLiveStatus(`Incorrect. Correct answer is ${currentQuestion.answer}.`);
         setMistakes((prev) => [
           ...prev,
           {
@@ -336,6 +385,7 @@ const QuizEngine = ({
           if (currentQuestionIndex < questions.length - 1) {
             setCurrentQuestionIndex((prev) => prev + 1);
             setSelectedOption(null);
+            setLiveStatus("");
           } else {
             finishQuiz(nextScore);
           }
@@ -353,7 +403,6 @@ const QuizEngine = ({
     ]
   );
 
-  // Keyboard shortcuts: 1-4 answer, Enter/Space to advance in Manual mode
   useEffect(() => {
     if (!isQuizActive || !currentQuestion) return undefined;
     const handleKeyDown = (e) => {
@@ -379,6 +428,7 @@ const QuizEngine = ({
     setSelectedOption(null);
     setIsQuizActive(false);
     setIsQuizEnded(false);
+    setIsRetryRun(false);
     setQuestions([]);
     setMistakes([]);
   };
@@ -395,7 +445,11 @@ const QuizEngine = ({
     answeredCount > 0 ? Math.round((score.correct / answeredCount) * 100) : 0;
   const progressPct =
     questions.length > 0
-      ? Math.round(((currentQuestionIndex + (selectedOption !== null ? 1 : 0)) / questions.length) * 100)
+      ? Math.round(
+          ((currentQuestionIndex + (selectedOption !== null ? 1 : 0)) /
+            questions.length) *
+            100
+        )
       : 0;
   const ringTone = accuracy >= 80 ? "high" : accuracy >= 50 ? "mid" : "low";
 
@@ -666,14 +720,17 @@ const QuizEngine = ({
 
               {allowQuestionCountSelect && (
                 <div className="quiz-setup-group">
-                  <span className="quiz-label">Questions</span>
+                  <span className="quiz-label">
+                    Questions
+                    {maxUnique !== null ? ` (max ${maxUnique} unique)` : ""}
+                  </span>
                   <div className="quiz-pill-grid">
-                    {QUESTION_COUNT_OPTIONS.map((count) => (
+                    {countOptions.map((count) => (
                       <button
                         key={count}
                         type="button"
                         className={`quiz-pill tabular-nums ${
-                          selectedCount === count ? "selected" : ""
+                          effectiveCount === count ? "selected" : ""
                         }`}
                         onClick={() => setSelectedCount(count)}
                       >
@@ -707,11 +764,19 @@ const QuizEngine = ({
                 className="btn btn-primary quiz-btn mt-2"
                 onClick={startQuiz}
               >
-                <Play size={18} /> Start Drill
+                <Play size={18} /> Start Drill ({effectiveCount} Qs)
               </button>
             </div>
           ) : isQuizActive ? (
             <div>
+              <div className="visually-hidden" aria-live="polite">
+                {liveStatus}
+              </div>
+              {isRetryRun && (
+                <div className="mb-2">
+                  <span className="hero-pill">Retry Mistakes · won't affect Best Time</span>
+                </div>
+              )}
               <div className="quiz-progress-track" aria-hidden="true">
                 <div
                   className="quiz-progress-fill"
@@ -736,7 +801,7 @@ const QuizEngine = ({
 
               <div className="row g-3">
                 {currentQuestion?.options.map((option, index) => (
-                  <div key={index} className="col-md-6">
+                  <div key={`${currentQuestionIndex}-${option}`} className="col-md-6">
                     <button
                       type="button"
                       className={getOptionButtonClass(option)}
@@ -796,6 +861,11 @@ const QuizEngine = ({
                     ? "Solid run — keep pushing!"
                     : "Warm-up complete — review tips below!"}
                 </h3>
+                {isRetryRun && (
+                  <span className="hero-pill">
+                    Retry practice — Best Time & run count unchanged
+                  </span>
+                )}
               </div>
 
               <div className="quiz-result-grid tabular-nums">

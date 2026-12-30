@@ -19,8 +19,9 @@ import {
 import "./QuizPage.css";
 
 const CHALLENGE_SECONDS = 120;
+const RECENT_WINDOW = 25;
 
-const createChallengeQuestion = () => {
+const pickFreshChallengeQuestion = (recentKeys) => {
   const generators = [
     () => generateAdditionQuestions("level2", 1)[0],
     () => generateSubtractionQuestions("level2", 1)[0],
@@ -31,7 +32,19 @@ const createChallengeQuestion = () => {
     () => generateFractionPercentQuestions("mixed", 1)[0],
     () => generateSimplificationQuestions("level1", 1)[0],
   ];
-  return generators[Math.floor(Math.random() * generators.length)]();
+
+  let candidate = null;
+  for (let i = 0; i < 20; i += 1) {
+    const q = generators[Math.floor(Math.random() * generators.length)]();
+    candidate = q;
+    const key = q.key || q.question;
+    if (!recentKeys.includes(key)) {
+      recentKeys.push(key);
+      if (recentKeys.length > RECENT_WINDOW) recentKeys.shift();
+      return q;
+    }
+  }
+  return candidate;
 };
 
 const SpeedChallenge = () => {
@@ -39,17 +52,23 @@ const SpeedChallenge = () => {
   const [isEnded, setIsEnded] = useState(false);
   const [timeLeft, setTimeLeft] = useState(CHALLENGE_SECONDS);
   const [currentQuestion, setCurrentQuestion] = useState(null);
+  const [questionSeq, setQuestionSeq] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
   const [score, setScore] = useState({ correct: 0, incorrect: 0 });
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [mistakes, setMistakes] = useState([]);
   const [stats, setStats] = useState(() => getTopicStats("speed-challenge"));
+  const [liveStatus, setLiveStatus] = useState("");
 
   const scoreRef = useRef({ correct: 0, incorrect: 0 });
+  const streakRef = useRef(0);
+  const bestStreakRef = useRef(0);
   const startTimeRef = useRef(null);
+  const endTimeRef = useRef(null);
   const advanceTimerRef = useRef(null);
   const finishedRef = useRef(false);
+  const recentKeysRef = useRef([]);
 
   const clearAdvanceTimer = useCallback(() => {
     if (advanceTimerRef.current) {
@@ -64,6 +83,7 @@ const SpeedChallenge = () => {
     clearAdvanceTimer();
     setIsActive(false);
     setIsEnded(true);
+    setTimeLeft(0);
 
     const finalScore = scoreRef.current;
     const elapsed = startTimeRef.current
@@ -90,17 +110,20 @@ const SpeedChallenge = () => {
 
   useEffect(() => clearAdvanceTimer, [clearAdvanceTimer]);
 
+  // Wall-clock countdown prevents timer drift when tab is backgrounded or phone sleeps.
   useEffect(() => {
-    if (!isActive) return undefined;
+    if (!isActive || !endTimeRef.current) return undefined;
     const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          finishChallenge();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+      const remaining = Math.max(
+        0,
+        Math.ceil((endTimeRef.current - Date.now()) / 1000)
+      );
+      setTimeLeft(remaining);
+      if (remaining === 0) {
+        clearInterval(interval);
+        finishChallenge();
+      }
+    }, 250);
     return () => clearInterval(interval);
   }, [finishChallenge, isActive]);
 
@@ -108,14 +131,21 @@ const SpeedChallenge = () => {
     clearAdvanceTimer();
     finishedRef.current = false;
     scoreRef.current = { correct: 0, incorrect: 0 };
-    startTimeRef.current = Date.now();
+    streakRef.current = 0;
+    bestStreakRef.current = 0;
+    recentKeysRef.current = [];
+    const now = Date.now();
+    startTimeRef.current = now;
+    endTimeRef.current = now + CHALLENGE_SECONDS * 1000;
     setScore({ correct: 0, incorrect: 0 });
     setStreak(0);
     setBestStreak(0);
     setMistakes([]);
     setSelectedOption(null);
+    setLiveStatus("");
     setTimeLeft(CHALLENGE_SECONDS);
-    setCurrentQuestion(createChallengeQuestion());
+    setCurrentQuestion(pickFreshChallengeQuestion(recentKeysRef.current));
+    setQuestionSeq(1);
     setIsEnded(false);
     setIsActive(true);
   };
@@ -134,13 +164,16 @@ const SpeedChallenge = () => {
       setScore(nextScore);
 
       if (isCorrect) {
-        setStreak((prev) => {
-          const next = prev + 1;
-          setBestStreak((best) => Math.max(best, next));
-          return next;
-        });
+        const nextStreak = streakRef.current + 1;
+        streakRef.current = nextStreak;
+        bestStreakRef.current = Math.max(bestStreakRef.current, nextStreak);
+        setStreak(nextStreak);
+        setBestStreak(bestStreakRef.current);
+        setLiveStatus("Correct!");
       } else {
+        streakRef.current = 0;
         setStreak(0);
+        setLiveStatus(`Incorrect. Answer is ${currentQuestion.answer}.`);
         setMistakes((prev) => [
           ...prev,
           {
@@ -155,8 +188,10 @@ const SpeedChallenge = () => {
       advanceTimerRef.current = setTimeout(() => {
         advanceTimerRef.current = null;
         if (!finishedRef.current) {
-          setCurrentQuestion(createChallengeQuestion());
+          setCurrentQuestion(pickFreshChallengeQuestion(recentKeysRef.current));
+          setQuestionSeq((prev) => prev + 1);
           setSelectedOption(null);
+          setLiveStatus("");
         }
       }, 320);
     },
@@ -241,6 +276,9 @@ const SpeedChallenge = () => {
         </div>
       ) : isActive ? (
         <div>
+          <div className="visually-hidden" aria-live="polite">
+            {liveStatus}
+          </div>
           <div className="quiz-progress-track" aria-hidden="true">
             <div
               className={`quiz-progress-fill ${timerTone}`}
@@ -267,7 +305,7 @@ const SpeedChallenge = () => {
 
           <div className="row g-3">
             {currentQuestion?.options.map((option, index) => (
-              <div key={index} className="col-md-6">
+              <div key={`${questionSeq}-${option}`} className="col-md-6">
                 <button
                   type="button"
                   className={getOptionClass(option)}
