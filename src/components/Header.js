@@ -110,6 +110,9 @@ const Header = ({
             <Link to="/speed-challenge" className="header-nav-link">
               Sprint
             </Link>
+            <Link to="/leaderboard" className="header-nav-link">
+              Ranks
+            </Link>
             <Link to="/about" className="header-nav-link">
               About
             </Link>

@@ -692,6 +692,79 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* Friend Challenge Banner & Versus Card */
+.challenge-banner {
+  max-width: 520px;
+  margin: 0 auto 14px;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-color);
+  background-color: var(--accent-soft);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.challenge-vs-card {
+  max-width: 440px;
+  margin: 14px auto 0;
+  padding: 14px 16px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-muted);
+  box-shadow: var(--shadow-sm);
+}
+
+.challenge-vs-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+  color: var(--text-color);
+}
+
+.challenge-vs-card.win {
+  background-color: var(--success-soft);
+  border-color: var(--success-color);
+}
+
+.challenge-vs-card.loss {
+  background-color: var(--danger-soft);
+  border-color: var(--danger-color);
+}
+
+.challenge-vs-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.challenge-vs-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.challenge-vs-score {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--text-color);
+}
+
+.challenge-vs-badge {
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--surface-color);
+  color: var(--muted-text-color);
+}
+
 /* Mobile: remove heavy box-in-box feel */
 @media (max-width: 640px) {
   .quiz-page {

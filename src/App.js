@@ -35,6 +35,7 @@ const Fractions = lazy(() => import("./components/Fractions"));
 const Divisibility = lazy(() => import("./components/Divisibility"));
 const UnitDigit = lazy(() => import("./components/UnitDigit"));
 const SpeedChallenge = lazy(() => import("./components/SpeedChallenge"));
+const Leaderboard = lazy(() => import("./components/Leaderboard"));
 const Simplification = lazy(() =>
   import("./components/quantitativecards/Simplification")
 );
@@ -189,6 +190,7 @@ const App = () => {
                   <Route path="/divisibility" element={<Divisibility darkMode={darkMode} />} />
                   <Route path="/unit-digit" element={<UnitDigit darkMode={darkMode} />} />
                   <Route path="/speed-challenge" element={<SpeedChallenge darkMode={darkMode} />} />
+                  <Route path="/leaderboard" element={<Leaderboard />} />
                   <Route path="/quantitativecards/simplification" element={<Simplification darkMode={darkMode} />} />
                   <Route path="/contact" element={<Contact darkMode={darkMode} />} />
                   <Route path="/about" element={<About darkMode={darkMode} />} />

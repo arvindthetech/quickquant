@@ -43,7 +43,23 @@ const ShareScoreModal = ({ open, onClose, scoreData }) => {
 
   if (!open || !scoreData) return null;
 
-  const shareText = buildShareText(scoreData);
+  const shareText = scoreData.challengeUrl
+    ? `${buildShareText(scoreData).replace(
+        "https://arvindthetech.github.io/quickquant/",
+        scoreData.challengeUrl
+      )}`
+    : buildShareText(scoreData);
+
+  const handleCopyChallenge = async () => {
+    if (!scoreData.challengeUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      toast.success("Friend challenge link copied! Send it on WhatsApp/Telegram.");
+    } catch {
+      toast.error("Could not copy challenge link.");
+    }
+  };
   const fileSlug = (scoreData.title || "score")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -218,6 +234,16 @@ const ShareScoreModal = ({ open, onClose, scoreData }) => {
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
+
+        {scoreData.challengeUrl && (
+          <button
+            type="button"
+            className="share-challenge-bar"
+            onClick={handleCopyChallenge}
+          >
+            ⚔️ Copy Friend Challenge Link (same questions!)
+          </button>
+        )}
       </div>
     </div>
   );

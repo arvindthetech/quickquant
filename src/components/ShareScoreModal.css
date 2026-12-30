@@ -140,6 +140,25 @@
   font-size: 0.85rem;
 }
 
+.share-challenge-bar {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 12px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--accent-color);
+  background-color: var(--accent-soft);
+  border: 1.5px dashed var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-style 0.12s ease;
+}
+
+.share-challenge-bar:hover {
+  border-style: solid;
+  transform: translateY(-1px);
+}
+
 @media (max-width: 480px) {
   .share-modal-actions {
     grid-template-columns: 1fr;

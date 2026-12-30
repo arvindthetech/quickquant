@@ -31,7 +31,14 @@ import {
 import {
   generateDailySprintBatch,
   getTodayDateKey,
+  withSeededRandom,
 } from "../utils/dailySeed";
+import {
+  buildChallengeUrl,
+  compareChallengeResult,
+  decodeChallenge,
+  generateChallengeSeed,
+} from "../utils/challengeLink";
 import { ALL_TOPICS } from "../data/topics";
 import {
   computeAttemptXp,
@@ -77,11 +84,19 @@ const pickFreshChallengeQuestion = (recentKeys) => {
 const SpeedChallenge = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialMode = searchParams.get("mode") === "daily" ? "daily" : "random";
+  const incomingChallenge = React.useMemo(
+    () => decodeChallenge(searchParams.get("challenge")),
+    [searchParams]
+  );
+  const initialMode =
+    searchParams.get("mode") === "daily" || incomingChallenge?.mode === "daily"
+      ? "daily"
+      : "random";
   const [sprintMode, setSprintMode] = useState(initialMode);
   const dailyDate = getTodayDateKey();
   const isDaily = sprintMode === "daily";
   const topicId = isDaily ? "daily-sprint" : "speed-challenge";
+  const runSeedRef = useRef(null);
 
   const [isActive, setIsActive] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
@@ -150,8 +165,22 @@ const SpeedChallenge = () => {
       dailyIndexRef.current += 1;
       return q;
     }
+    const activeSeed = incomingChallenge?.seed || runSeedRef.current;
+    if (activeSeed) {
+      if (dailyIndexRef.current >= dailyQueueRef.current.length) {
+        const seedKey = `${activeSeed}:${dailyBatchRef.current}`;
+        const nextBatch = withSeededRandom(seedKey, () =>
+          generateDailySprintBatch(seedKey, 0, 40)
+        );
+        dailyBatchRef.current += 1;
+        dailyQueueRef.current = dailyQueueRef.current.concat(nextBatch);
+      }
+      const q = dailyQueueRef.current[dailyIndexRef.current];
+      dailyIndexRef.current += 1;
+      return q;
+    }
     return pickFreshChallengeQuestion(recentKeysRef.current);
-  }, [dailyDate, sprintMode]);
+  }, [dailyDate, incomingChallenge?.seed, sprintMode]);
 
   const clearAdvanceTimer = useCallback(() => {
     if (advanceTimerRef.current) {
@@ -267,6 +296,9 @@ const SpeedChallenge = () => {
     dailyQueueRef.current = [];
     dailyIndexRef.current = 0;
     dailyBatchRef.current = 0;
+    runSeedRef.current = isDaily
+      ? `daily-${dailyDate}`
+      : incomingChallenge?.seed || generateChallengeSeed();
     const now = Date.now();
     startTimeRef.current = now;
     endTimeRef.current = now + CHALLENGE_SECONDS * 1000;
@@ -387,6 +419,16 @@ const SpeedChallenge = () => {
       <h2 className="text-center quiz-heading">
         {isDaily ? "📅 Daily Seeded Sprint" : "⚡ 2-Minute Speed Challenge"}
       </h2>
+
+      {incomingChallenge && !isEnded && (
+        <div className="challenge-banner tabular-nums">
+          ⚔️ <strong>{incomingChallenge.senderName}</strong> challenged you: beat{" "}
+          <strong>
+            {incomingChallenge.correct}/{incomingChallenge.total}
+          </strong>{" "}
+          in <strong>{incomingChallenge.elapsedSeconds}s</strong> (same questions!)
+        </div>
+      )}
 
       {stats && (
         <div className="quiz-stats-bar tabular-nums">
@@ -557,6 +599,40 @@ const SpeedChallenge = () => {
             </div>
           </div>
 
+          {incomingChallenge && (() => {
+            const vs = compareChallengeResult({
+              friend: incomingChallenge,
+              mine: {
+                correct: score.correct,
+                total,
+                elapsedSeconds: finalElapsed,
+              },
+            });
+            if (!vs) return null;
+            return (
+              <div className={`challenge-vs-card ${vs.outcome} tabular-nums`}>
+                <div className="challenge-vs-title">⚔️ {vs.label}</div>
+                <div className="challenge-vs-grid">
+                  <div className="challenge-vs-col">
+                    <span className="challenge-vs-score">
+                      {score.correct}/{total}
+                    </span>
+                    <span>You · {finalElapsed}s</span>
+                  </div>
+                  <span className="challenge-vs-badge">VS</span>
+                  <div className="challenge-vs-col">
+                    <span className="challenge-vs-score">
+                      {incomingChallenge.correct}/{incomingChallenge.total}
+                    </span>
+                    <span>
+                      {incomingChallenge.senderName} · {incomingChallenge.elapsedSeconds}s
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="d-flex justify-content-center flex-wrap gap-2 mt-4">
             <button
               type="button"
@@ -623,6 +699,18 @@ const SpeedChallenge = () => {
           rankLabel: runRewards?.rankLabel || "",
           xpEarned: runRewards?.xp || 0,
           playerName: user?.name ? user.name.trim().split(/\s+/)[0] : "",
+          challengeUrl: buildChallengeUrl("/speed-challenge", {
+            seed: isDaily
+              ? `daily-${dailyDate}`
+              : runSeedRef.current || generateChallengeSeed(),
+            difficulty: isDaily ? "daily" : "sprint",
+            count: total || 20,
+            mode: isDaily ? "daily" : "random",
+            senderName: user?.name || "A friend",
+            correct: score.correct,
+            total,
+            elapsedSeconds: finalElapsed,
+          }),
         }}
       />
     </div>

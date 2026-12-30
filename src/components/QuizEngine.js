@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,6 +21,13 @@ import {
 } from "lucide-react";
 import { normalizeRange } from "../utils/quizHelpers";
 import { getMaxUniqueQuestions } from "../utils/quizGenerators";
+import { withSeededRandom } from "../utils/dailySeed";
+import {
+  buildChallengeUrl,
+  compareChallengeResult,
+  decodeChallenge,
+  generateChallengeSeed,
+} from "../utils/challengeLink";
 import {
   getAttempts,
   getOverallStats,
@@ -97,22 +104,36 @@ const QuizEngine = ({
   generateQuestions,
   useRangeForQuiz = false,
 }) => {
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const incomingChallenge = useMemo(
+    () => decodeChallenge(searchParams.get("challenge")),
+    [searchParams]
+  );
+
   const hasRangeLearning = Boolean(rangeConfig && buildLearningItems);
   const hasStaticLearning = Boolean(learningItems && learningItems.length > 0);
   const hasLearningMode = hasRangeLearning || hasStaticLearning;
 
   const [activeTab, setActiveTab] = useState(
-    hasLearningMode ? "learning" : "practice"
+    incomingChallenge || !hasLearningMode ? "practice" : "learning"
   );
   const [range, setRange] = useState(
-    rangeConfig
+    incomingChallenge?.range
+      ? incomingChallenge.range
+      : rangeConfig
       ? { start: rangeConfig.defaultStart, end: rangeConfig.defaultEnd }
       : { start: 1, end: 10 }
   );
   const [difficulty, setDifficulty] = useState(
-    difficulties?.[0]?.value || "default"
+    incomingChallenge?.difficulty &&
+      difficulties?.some((d) => d.value === incomingChallenge.difficulty)
+      ? incomingChallenge.difficulty
+      : difficulties?.[0]?.value || "default"
   );
-  const [selectedCount, setSelectedCount] = useState(questionCount);
+  const [selectedCount, setSelectedCount] = useState(
+    incomingChallenge?.count || questionCount
+  );
   const [speedMode, setSpeedMode] = useState(() => {
     try {
       return localStorage.getItem(SPEED_PREF_KEY) || "normal";
@@ -146,6 +167,7 @@ const QuizEngine = ({
   const [showShareModal, setShowShareModal] = useState(false);
   const [topicStats, setTopicStats] = useState(() => getTopicStats(topicId));
   const promptTimerRef = useRef(null);
+  const runSeedRef = useRef(null);
   const [mistakes, setMistakes] = useState([]);
   const [showMistakes, setShowMistakes] = useState(true);
   const [liveStatus, setLiveStatus] = useState("");
@@ -374,9 +396,13 @@ const QuizEngine = ({
       setRange(effectiveQuizRange);
     }
 
-    const generated = useRangeForQuiz
-      ? generateQuestions(effectiveQuizRange, effectiveCount)
-      : generateQuestions(difficulty, effectiveCount);
+    const seed = incomingChallenge?.seed || generateChallengeSeed();
+    runSeedRef.current = seed;
+    const generated = withSeededRandom(seed, () =>
+      useRangeForQuiz
+        ? generateQuestions(effectiveQuizRange, effectiveCount)
+        : generateQuestions(difficulty, effectiveCount)
+    );
 
     launchQuestions(generated, false);
   }, [
@@ -384,6 +410,7 @@ const QuizEngine = ({
     effectiveCount,
     effectiveQuizRange,
     generateQuestions,
+    incomingChallenge?.seed,
     launchQuestions,
     rangeConfig,
     useRangeForQuiz,
@@ -553,6 +580,16 @@ const QuizEngine = ({
       </div>
 
       <h2 className="text-center quiz-heading">{heading}</h2>
+
+      {incomingChallenge && !isQuizEnded && (
+        <div className="challenge-banner tabular-nums">
+          ⚔️ <strong>{incomingChallenge.senderName}</strong> challenged you: beat{" "}
+          <strong>
+            {incomingChallenge.correct}/{incomingChallenge.total}
+          </strong>{" "}
+          in <strong>{incomingChallenge.elapsedSeconds}s</strong> (same questions!)
+        </div>
+      )}
 
       {topicStats && (
         <div className="quiz-stats-bar tabular-nums" aria-label="Topic progress summary">
@@ -995,6 +1032,40 @@ const QuizEngine = ({
                 </div>
               </div>
 
+              {incomingChallenge && !isRetryRun && (() => {
+                const vs = compareChallengeResult({
+                  friend: incomingChallenge,
+                  mine: {
+                    correct: score.correct,
+                    total: answeredCount,
+                    elapsedSeconds,
+                  },
+                });
+                if (!vs) return null;
+                return (
+                  <div className={`challenge-vs-card ${vs.outcome} tabular-nums`}>
+                    <div className="challenge-vs-title">⚔️ {vs.label}</div>
+                    <div className="challenge-vs-grid">
+                      <div className="challenge-vs-col">
+                        <span className="challenge-vs-score">
+                          {score.correct}/{answeredCount}
+                        </span>
+                        <span>You · {elapsedSeconds}s</span>
+                      </div>
+                      <span className="challenge-vs-badge">VS</span>
+                      <div className="challenge-vs-col">
+                        <span className="challenge-vs-score">
+                          {incomingChallenge.correct}/{incomingChallenge.total}
+                        </span>
+                        <span>
+                          {incomingChallenge.senderName} · {incomingChallenge.elapsedSeconds}s
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
               <div className="d-flex justify-content-center flex-wrap gap-2 mt-4">
                 <button
                   type="button"
@@ -1093,6 +1164,18 @@ const QuizEngine = ({
           rankLabel: runRewards?.rankLabel || "",
           xpEarned: runRewards?.xp || 0,
           playerName: user?.name ? user.name.trim().split(/\s+/)[0] : "",
+          challengeUrl: !isRetryRun
+            ? buildChallengeUrl(location.pathname, {
+                seed: runSeedRef.current || generateChallengeSeed(),
+                difficulty: useRangeForQuiz ? "range" : difficulty,
+                count: questions.length || effectiveCount,
+                senderName: user?.name || "A friend",
+                correct: score.correct,
+                total: answeredCount,
+                elapsedSeconds,
+                range: useRangeForQuiz ? effectiveQuizRange : null,
+              })
+            : "",
         }}
       />
     </div>
